@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { LANGS } from "../constants/i18n";
 import { verseCount } from "../constants/gitaData";
 import { formatVerse, formatVerseNo, toNativeDigits } from "../utils/utils";
@@ -16,31 +16,66 @@ const formatTime = (seconds, lang) => {
   return toNativeDigits(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`, lang);
 };
 
-// Play/pause with the progress drawn on the button's outline: it starts at the dot on top
-// and fills clockwise until it comes back round to the dot at the end of the recitation.
+const STROKE = 3;
+
+// Outline of a pill (or circle when square) that starts and ends at the top centre and runs clockwise.
+const pillPath = (w, h) => {
+  const s = STROKE / 2;
+  const r = h / 2 - s;
+  return `M ${w / 2} ${s} H ${w - s - r} A ${r} ${r} 0 0 1 ${w - s - r} ${h - s} H ${s + r} A ${r} ${r} 0 0 1 ${s + r} ${s} Z`;
+};
+
+// One button holding the play icon, the label and the time. The recitation's progress is drawn
+// on the button's own outline: it starts at the dot on top and fills clockwise back round to it.
 const AudioControl = ({ audio, t, lang, compact = false }) => {
   const { status, progress, current, duration, toggle } = audio;
   const label = status === "playing" ? t.pause : status === "error" ? t.audioError : t.play;
   const timeText = `${formatTime(current, lang)} / ${duration ? formatTime(duration, lang) : "–:––"}`;
   const pct = progress * 100;
 
+  const buttonRef = useRef(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = buttonRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setSize({ w: el.offsetWidth, h: el.offsetHeight }));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const d = size.w ? pillPath(size.w, size.h) : "";
+
+  const icon =
+    status === "loading" ? (
+      <Spinner className="size-4" />
+    ) : status === "playing" ? (
+      <Pause className="size-4" />
+    ) : (
+      <Play className="size-4 translate-x-px" />
+    );
+
   return (
-    <div className="flex items-center gap-2">
-      <button
-        onClick={toggle}
-        aria-label={`${label} (${timeText})`}
-        title={label}
-        className="relative grid size-12 shrink-0 place-items-center rounded-full bg-orange-50 text-rose-800 shadow-sm cursor-pointer transition-colors hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
-      >
-        <svg viewBox="0 0 48 48" aria-hidden="true" className="absolute inset-0 size-full -rotate-90">
-          <circle cx="24" cy="24" r="21.5" fill="none" stroke="#d97706" strokeWidth="2" />
-          <circle
-            cx="24"
-            cy="24"
-            r="21.5"
+    <button
+      ref={buttonRef}
+      onClick={toggle}
+      aria-label={`${label} (${timeText})`}
+      className={`relative inline-flex h-12 shrink-0 items-center rounded-full bg-orange-50 text-rose-900 shadow-sm cursor-pointer transition-colors hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2 ${
+        compact ? "w-12 justify-center" : "min-w-[10.5rem] gap-2.5 pl-1.5 pr-5"
+      }`}
+    >
+      {d && (
+        <svg
+          aria-hidden="true"
+          width={size.w}
+          height={size.h}
+          viewBox={`0 0 ${size.w} ${size.h}`}
+          className="pointer-events-none absolute inset-0 overflow-visible"
+        >
+          <path d={d} fill="none" stroke="#d97706" strokeWidth="2" />
+          <path
+            d={d}
             fill="none"
             stroke="#be123c"
-            strokeWidth="3.5"
+            strokeWidth={STROKE}
             strokeLinecap="round"
             pathLength="100"
             strokeDasharray="100"
@@ -49,23 +84,20 @@ const AudioControl = ({ audio, t, lang, compact = false }) => {
             className="transition-[stroke-dashoffset] duration-300 ease-linear motion-reduce:transition-none"
           />
         </svg>
-        {/* start / end mark */}
-        <span aria-hidden="true" className="absolute top-0 left-1/2 size-[5px] -translate-x-1/2 rounded-full bg-rose-800" />
-        {status === "loading" ? (
-          <Spinner className="size-5" />
-        ) : status === "playing" ? (
-          <Pause className="size-5" />
-        ) : (
-          <Play className="size-5 translate-x-px" />
-        )}
-      </button>
-      {!compact && (
-        <div className="leading-tight">
-          <p className="text-sm font-semibold text-rose-900">{label}</p>
-          <p className="text-xs tabular-nums text-amber-900">{timeText}</p>
-        </div>
       )}
-    </div>
+      {/* start / end mark */}
+      <span aria-hidden="true" className="absolute -top-[1.5px] left-1/2 size-[6px] -translate-x-1/2 rounded-full bg-rose-800" />
+
+      <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-rose-700 text-white">
+        {icon}
+      </span>
+      {!compact && (
+        <span aria-hidden="true" className="flex flex-col items-start leading-tight">
+          <span className="text-sm font-semibold">{label}</span>
+          <span className="text-xs tabular-nums text-amber-900">{timeText}</span>
+        </span>
+      )}
+    </button>
   );
 };
 
