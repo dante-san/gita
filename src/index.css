@@ -8,14 +8,10 @@ body {
   font-family: "Crimson Pro", "Noto Sans Oriya", "Noto Sans Telugu", serif;
 }
 
-/* Reading text (verse, translation, commentary, AI answers): serif faces for each script */
+/* Reading text (verse, word meanings, translation, commentary, AI answers).
+   Anek has Odia and Telugu versions, is clear at small sizes, and differs from the header font. */
 .font-scripture {
-  font-family: "Crimson Pro", "Noto Serif Oriya", "Tiro Telugu", serif;
-}
-/* Tiro Telugu has one weight; stop the browser faking bold. Unlayered, so it beats utility classes. */
-:lang(te) .font-scripture,
-:lang(te) .font-scripture * {
-  font-weight: 400;
+  font-family: "Anek Odia", "Anek Telugu", sans-serif;
 }
 .font-decorative {
   font-family: "Cinzel Decorative", "Noto Sans Oriya", "Noto Sans Telugu", serif;

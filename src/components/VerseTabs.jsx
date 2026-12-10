@@ -80,7 +80,7 @@ export const TabPanel = ({ tab, entry, className = "" }) => {
       className={`palm-leaf purport-scroll min-h-0 flex-1 overflow-y-auto rounded-xl px-4 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 ${className}`}
     >
       <div className="font-scripture mx-auto max-w-prose text-amber-950">
-        {shown === "translation" && <p className="text-lg font-semibold leading-relaxed">{entry.translation}</p>}
+        {shown === "translation" && <p className="text-lg font-medium leading-relaxed">{entry.translation}</p>}
 
         {shown === "synonyms" && (
           <dl className="grid gap-x-3 gap-y-1.5 text-base leading-snug sm:grid-cols-[auto_1fr]">
