@@ -57,3 +57,26 @@ export const prevPosition = (chapter, verseNo) => {
   if (chapter > 1) return { chapter: chapter - 1, verse: verseCount(chapter - 1) };
   return null;
 };
+
+// Last verse read, so a returning visitor picks up where they left off.
+const POS_KEY = "gita-last";
+
+export const savedPosition = () => {
+  try {
+    const [chapter, verse] = (localStorage.getItem(POS_KEY) || "").split(".").map(Number);
+    if (chapter >= 1 && chapter <= TOTAL_CHAPTERS && verse >= 1 && verse <= verseCount(chapter)) {
+      return { chapter, verse };
+    }
+  } catch {
+    // ignore
+  }
+  return { chapter: 1, verse: 1 };
+};
+
+export const savePosition = (chapter, verse) => {
+  try {
+    localStorage.setItem(POS_KEY, `${chapter}.${verse}`);
+  } catch {
+    // ignore
+  }
+};

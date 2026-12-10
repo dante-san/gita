@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Short screens, e.g. a phone turned sideways */
+@custom-variant short (@media (max-height: 540px));
+
 /* Latin fonts first; Odia and Telugu letters fall back to the Noto fonts */
 body {
   font-family: "EB Garamond", "Noto Sans Oriya", "Noto Sans Telugu", serif;
@@ -254,8 +257,7 @@ body {
   pointer-events: none;
 }
 
-/* Custom scrollbar for purport section - ALWAYS VISIBLE */
-/* Scrollbar look only; whether it scrolls is set by md:overflow-y-auto (phones scroll the whole page) */
+/* Scrollbar look for the inner text boxes (the page itself never scrolls) */
 .purport-scroll {
   scrollbar-width: thin;
   scrollbar-color: #d97706 #fef3c7;

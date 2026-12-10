@@ -8,13 +8,17 @@ Live site: https://dante-san.github.io/gita/
 
 ## How it works
 
+- **One screen, no page scrolling.** The verse sits on top; translation, word meanings and commentary
+  are tabs below it. Only the open tab's text box scrolls. On phones, "Ask AI" is a fourth tab; on big
+  screens it has its own column.
 - **Verses** are stored in the app itself (`public/data/<lang>/<chapter>.json`), so the site does not
-  call any outside API to show them. GitHub Pages serves them like any other file, which means
-  there are no CORS errors and nothing breaks if an outside API goes down.
-- **AI answers** come from a small Cloudflare Worker (`worker/`) that keeps the Gemini API key secret.
-  Without it, the app still works and the Ask panel says "coming soon".
-- The page address keeps your place, e.g. `#/odia/2/47` or `#/telugu/18/78`, so you can share links
-  and the back button works. Left and right arrow keys go to the previous and next verse.
+  call any outside API to show them. No CORS errors, nothing breaks if an outside API goes down.
+- **Audio**: the play button's outline fills up as the verse is recited (starts at the dot on top,
+  ends back at the dot). Switching language keeps it playing from the same spot.
+- **AI answers** come straight from Google Gemini. Only a Gemini API key is needed.
+- The page address keeps your place, e.g. `#/odia/2/47`, so links can be shared and the back button
+  works. With no verse in the address, the app opens the last verse you read. Left and right arrow
+  keys go to the previous and next verse.
 
 ## Run locally
 
@@ -22,6 +26,29 @@ Live site: https://dante-san.github.io/gita/
 npm install
 npm run dev          # http://localhost:5173/gita/
 ```
+
+## Turn on the AI (just the Gemini key)
+
+1. Make a free key at https://aistudio.google.com/apikey (use a Google Cloud project **without billing**,
+   so it can never cost money; the worst case is the daily free limit running out).
+2. Put it in `.env.local` (for `npm run dev`) and `.env.production` (for `npm run deploy`):
+
+   ```
+   VITE_GEMINI_API_KEY=your-key-here
+   ```
+
+   Both files are gitignored, so the key never goes into the repo.
+
+3. **Lock the key to this site.** The key ends up inside the public page, so anyone could copy it. In
+   [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials), open the key:
+   - *Application restrictions* → **Websites** → add `https://dante-san.github.io/*` and
+     `http://localhost:5173/*`
+   - *API restrictions* → **Restrict key** → only **Generative Language API**
+
+   Use a key made only for this site. Locking a shared key to this website would break it everywhere else.
+
+Without a key the app still works; the AI panel just says "coming soon". To use another model, set
+`VITE_GEMINI_MODEL` (default `gemini-flash-lite-latest`, which follows Google's current free Flash-Lite model).
 
 ## Deploy the site (GitHub Pages)
 
@@ -31,55 +58,19 @@ npm run deploy       # builds and pushes dist/ to the gh-pages branch
 
 `vite.config.js` sets `base: "/gita/"` to match the repo name. Change it if the repo is renamed.
 
-## AI worker (optional)
-
-1. Get a free Gemini API key at https://aistudio.google.com/apikey
-2. Set up the worker:
-
-   ```bash
-   cd worker
-   npm install
-   npx wrangler login
-   npx wrangler secret put GEMINI_API_KEY
-   npm run deploy      # prints a URL like https://gita-ai.<you>.workers.dev
-   ```
-
-3. Put that URL in `.env.production` as `VITE_AI_URL=...`, then run `npm run deploy` again for the site.
-
-For local testing, create `worker/.dev.vars`:
-
-```
-GEMINI_API_KEY=your-key
-DATA_BASE_URL=http://localhost:5173/gita/data
-```
-
-Then run `npm run dev` in `worker/` and set `VITE_AI_URL=http://localhost:8787` in `.env`.
-
-Settings in `worker/wrangler.toml`:
-
-| Setting | What it does |
-| --- | --- |
-| `ALLOWED_ORIGINS` | Sites allowed to call the worker. Requests from other sites get a 403. |
-| `DATA_BASE_URL` | Where the worker reads verse text from (your live site). |
-| `GEMINI_MODEL` | Model name. `gemini-flash-lite-latest` follows Google's current free Flash-Lite model. |
-| `AI_LIMITER` | Each visitor can ask 10 questions a minute. |
-
-The worker reads the verse text itself and never trusts text sent by the browser.
-
 ## Update the verse data
 
 ```bash
 npm run data
 ```
 
-This downloads the data again from
-[naveennamani/gita-api-vercel](https://github.com/naveennamani/gita-api-vercel) (MIT), checks that all
-700 verses are there, and saves it as plain UTF-8.
+Downloads the data again from [naveennamani/gita-api-vercel](https://github.com/naveennamani/gita-api-vercel)
+(MIT), checks all 700 verses are there, fixes the audio links, and saves it as plain UTF-8.
 
 ## Credits
 
-Text, translation and commentary are by Swami Mukundananda, from
-[holy-bhagavad-gita.org](https://www.holy-bhagavad-gita.org). Their copyright stays with them. This is a free,
-non-commercial reading site. The data was collected by
+Text, translation, commentary and audio are by Swami Mukundananda, from
+[holy-bhagavad-gita.org](https://www.holy-bhagavad-gita.org). Their copyright stays with them. This is a
+free, non-commercial reading site. The data was collected by
 [naveennamani/gita-api-vercel](https://github.com/naveennamani/gita-api-vercel). See
 `public/data/LICENSE-data.txt`.

@@ -1,0 +1,135 @@
+import React from "react";
+import { LANGS } from "../constants/i18n";
+import { verseCount } from "../constants/gitaData";
+import { formatVerse, formatVerseNo, toNativeDigits } from "../utils/utils";
+import { useVerseAudio } from "../utils/useVerseAudio";
+import { ChevronLeft, ChevronRight, Pause, Play, Spinner } from "./Icons";
+
+const navBtn =
+  "grid size-11 shrink-0 place-items-center rounded-full bg-rose-700 text-white shadow-md cursor-pointer " +
+  "transition-colors hover:bg-rose-800 active:scale-95 motion-reduce:active:scale-100 " +
+  "disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-rose-700 " +
+  "focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2";
+
+const formatTime = (seconds, lang) => {
+  const s = Math.max(0, Math.floor(seconds));
+  return toNativeDigits(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`, lang);
+};
+
+// Play/pause with the progress drawn on the button's outline: it starts at the dot on top
+// and fills clockwise until it comes back round to the dot at the end of the recitation.
+const AudioControl = ({ audio, t, lang, compact = false }) => {
+  const { status, progress, current, duration, toggle } = audio;
+  const label = status === "playing" ? t.pause : status === "error" ? t.audioError : t.play;
+  const timeText = `${formatTime(current, lang)} / ${duration ? formatTime(duration, lang) : "–:––"}`;
+  const pct = progress * 100;
+
+  return (
+    <div className="flex items-center gap-2">
+      <button
+        onClick={toggle}
+        aria-label={`${label} (${timeText})`}
+        title={label}
+        className="relative grid size-12 shrink-0 place-items-center rounded-full bg-orange-50 text-rose-800 shadow-sm cursor-pointer transition-colors hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
+      >
+        <svg viewBox="0 0 48 48" aria-hidden="true" className="absolute inset-0 size-full -rotate-90">
+          <circle cx="24" cy="24" r="21.5" fill="none" stroke="#fcd34d" strokeWidth="3" />
+          <circle
+            cx="24"
+            cy="24"
+            r="21.5"
+            fill="none"
+            stroke="#be123c"
+            strokeWidth="3"
+            strokeLinecap="round"
+            pathLength="100"
+            strokeDasharray="100"
+            strokeDashoffset={100 - pct}
+            strokeOpacity={pct > 0 ? 1 : 0}
+            className="transition-[stroke-dashoffset] duration-300 ease-linear motion-reduce:transition-none"
+          />
+        </svg>
+        {/* start / end mark */}
+        <span aria-hidden="true" className="absolute top-0 left-1/2 size-[5px] -translate-x-1/2 rounded-full bg-rose-800" />
+        {status === "loading" ? (
+          <Spinner className="size-5" />
+        ) : status === "playing" ? (
+          <Pause className="size-5" />
+        ) : (
+          <Play className="size-5 translate-x-px" />
+        )}
+      </button>
+      {!compact && (
+        <div className="leading-tight">
+          <p className="text-sm font-semibold text-rose-900">{label}</p>
+          <p className="text-xs tabular-nums text-amber-900">{timeText}</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// App keys this by verse (not language), so the audio keeps going when the language changes.
+const VerseCard = ({ lang, entry, loading, onPrevious, onNext }) => {
+  const t = LANGS[lang];
+  const audio = useVerseAudio(entry.audio_link);
+  const total = verseCount(entry.chapter);
+  const last = entry.verse_no[entry.verse_no.length - 1];
+
+  return (
+    <article
+      className={`relative shrink-0 overflow-hidden rounded-xl border-4 border-double border-amber-700 bg-gradient-to-br from-amber-100 via-orange-50 to-rose-100 shadow-xl transition-opacity ${
+        loading ? "opacity-70" : ""
+      }`}
+      aria-busy={loading}
+    >
+      <div className="verse-mandala"></div>
+
+      <div className="relative flex items-center gap-2 px-2 pt-2 sm:px-3">
+        <button onClick={onPrevious ?? undefined} disabled={!onPrevious} className={navBtn} aria-label={t.prev}>
+          <ChevronLeft />
+        </button>
+        <div className="min-w-0 flex-1 text-center">
+          <p className="font-crimson text-sm font-semibold text-amber-900 truncate">{entry.chapter_name.replace(/^\d+\.\s*/, "")}</p>
+          <h2 className="font-crimson text-base sm:text-lg font-bold text-rose-800">
+            {t.chapter} {formatVerseNo(entry.chapter, lang)} · {t.verse} {formatVerseNo(entry.verse_no, lang)}
+          </h2>
+        </div>
+        {/* On short screens the play button moves up here to save space */}
+        {entry.audio_link && (
+          <span className="hidden short:block">
+            <AudioControl audio={audio} t={t} lang={lang} compact />
+          </span>
+        )}
+        <button onClick={onNext ?? undefined} disabled={!onNext} className={navBtn} aria-label={t.next}>
+          <ChevronRight />
+        </button>
+      </div>
+
+      {/* Sanskrit verse: long combined verses scroll inside this box only */}
+      <div className="relative purport-scroll max-h-[24dvh] lg:max-h-[30dvh] short:max-h-[20dvh] overflow-y-auto px-4 py-2 short:py-1">
+        <p className="text-center text-lg sm:text-xl font-semibold leading-relaxed text-rose-900 whitespace-pre-line">
+          {formatVerse(entry.verse)}
+        </p>
+      </div>
+
+      <div className="relative flex items-center justify-center gap-3 px-3 pb-2 short:hidden">
+        {entry.audio_link && <AudioControl audio={audio} t={t} lang={lang} />}
+      </div>
+
+      {/* How far through the chapter */}
+      <div
+        className="relative h-1 bg-amber-200"
+        role="progressbar"
+        aria-valuemin={1}
+        aria-valuemax={total}
+        aria-valuenow={last}
+        aria-label={`${t.verse} ${last} / ${total}`}
+      >
+        <div className="h-full bg-gradient-to-r from-amber-500 to-rose-600" style={{ width: `${(last / total) * 100}%` }} />
+      </div>
+    </article>
+  );
+};
+
+export default VerseCard;
