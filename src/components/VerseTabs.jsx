@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import { LANGS } from "../constants/i18n";
 import { BookOpen, Lamp, ListWords, Sparkles } from "./Icons";
 
@@ -22,8 +22,23 @@ const parseWords = (text) =>
 
 export const TabBar = ({ lang, tab, onTab }) => {
   const t = LANGS[lang];
+  const listRef = useRef(null);
+
+  // ARIA tabs pattern: arrow keys / Home / End move between the visible tabs
+  const onKeyDown = (e) => {
+    const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+    if (!keys.includes(e.key)) return;
+    const tabs = [...listRef.current.querySelectorAll('[role="tab"]')].filter((el) => el.offsetParent);
+    const i = tabs.indexOf(document.activeElement);
+    const nextIndex =
+      e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+    e.preventDefault();
+    tabs[nextIndex].focus();
+    onTab(tabs[nextIndex].dataset.tab);
+  };
+
   return (
-    <div role="tablist" aria-label="Verse sections" className="flex shrink-0 gap-1 rounded-2xl sm:rounded-full border-2 border-amber-500/60 bg-amber-100/80 p-1">
+    <div ref={listRef} onKeyDown={onKeyDown} role="tablist" aria-label="Verse sections" className="flex shrink-0 gap-1 rounded-2xl sm:rounded-full border-2 border-amber-500/60 bg-amber-100/80 p-1">
       {TABS.map(({ id, icon, label, mobileOnly }) => {
         const Icon = icon;
         const selected = tab === id;
@@ -33,6 +48,8 @@ export const TabBar = ({ lang, tab, onTab }) => {
             role="tab"
             id={`tab-${id}`}
             aria-selected={selected}
+            tabIndex={selected ? 0 : -1}
+            data-tab={id}
             aria-controls={id === "ai" ? "ai-panel" : "tab-panel"}
             onClick={() => onTab(id)}
             className={`${mobileOnly ? "lg:hidden" : ""} flex min-h-11 flex-1 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-xs leading-tight font-semibold sm:flex-row sm:gap-1.5 sm:rounded-full sm:px-2 sm:text-sm cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 ${
@@ -62,7 +79,7 @@ export const TabPanel = ({ tab, entry, className = "" }) => {
       tabIndex={0}
       className={`palm-leaf purport-scroll min-h-0 flex-1 overflow-y-auto rounded-xl px-4 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 ${className}`}
     >
-      <div className="mx-auto max-w-prose text-amber-950">
+      <div className="font-scripture mx-auto max-w-prose text-amber-950">
         {shown === "translation" && <p className="text-lg font-semibold leading-relaxed">{entry.translation}</p>}
 
         {shown === "synonyms" && (
@@ -82,7 +99,7 @@ export const TabPanel = ({ tab, entry, className = "" }) => {
           </div>
         )}
 
-        <p className="mt-4 border-t border-amber-700/20 pt-2 text-center text-xs text-amber-900/80">
+        <p className="mt-4 border-t border-amber-700/20 pt-2 text-center font-sans text-xs text-amber-900">
           Text &amp; commentary: Swami Mukundananda,{" "}
           <a
             href={`https://www.holy-bhagavad-gita.org/chapter/${entry.chapter}/verse/${entry.verse_no[0]}`}

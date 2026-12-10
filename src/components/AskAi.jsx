@@ -113,7 +113,7 @@ const AskAi = ({ lang, entry, className = "" }) => {
                 <span className="sr-only">{t.you}: </span>
                 {turn.q}
               </div>
-              <div className="palm-leaf w-fit max-w-[95%] rounded-2xl rounded-bl-sm px-3 py-2 text-base leading-relaxed text-amber-950">
+              <div className="palm-leaf font-scripture w-fit max-w-[95%] rounded-2xl rounded-bl-sm px-3 py-2 text-base leading-relaxed text-amber-950">
                 <span className="sr-only">{t.answer}: </span>
                 {turn.status === "error" ? (
                   <div className="flex flex-wrap items-center gap-2 text-rose-800">
@@ -168,7 +168,7 @@ const AskAi = ({ lang, entry, className = "" }) => {
           }}
           disabled={!enabled}
           placeholder={t.askPlaceholder}
-          className="max-h-24 min-h-11 flex-1 resize-none rounded-lg border-2 border-amber-500 bg-white px-3 py-2 text-base text-amber-950 focus:outline-none focus-visible:border-rose-600 disabled:opacity-50 [field-sizing:content]"
+          className="max-h-24 min-h-11 flex-1 resize-none rounded-lg border-2 border-amber-500 bg-white px-3 py-2 text-base text-amber-950 placeholder:text-amber-700 focus:outline-none focus-visible:border-rose-600 disabled:opacity-50 [field-sizing:content]"
         />
         <button
           type="submit"

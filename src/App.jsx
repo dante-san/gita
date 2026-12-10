@@ -62,7 +62,7 @@ const App = () => {
     if (!entry) return;
     const onKey = (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
-      if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+      if (e.target.closest?.('input, textarea, select, [contenteditable], [role="tab"]')) return;
       const pos =
         e.key === "ArrowLeft"
           ? prevPosition(entry.chapter, entry.verse_no)
@@ -115,7 +115,6 @@ const App = () => {
             <div className="mandala-corner mandala-tr" aria-hidden="true"></div>
             <div className="mandala-corner mandala-bl" aria-hidden="true"></div>
             <div className="mandala-corner mandala-br" aria-hidden="true"></div>
-            <div className="lotus-pattern" aria-hidden="true"></div>
 
             {!entry ? (
               <div className="relative grid h-full place-items-center text-center text-amber-900">

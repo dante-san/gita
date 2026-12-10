@@ -5,7 +5,17 @@
 
 /* Latin fonts first; Odia and Telugu letters fall back to the Noto fonts */
 body {
-  font-family: "EB Garamond", "Noto Sans Oriya", "Noto Sans Telugu", serif;
+  font-family: "Crimson Pro", "Noto Sans Oriya", "Noto Sans Telugu", serif;
+}
+
+/* Reading text (verse, translation, commentary, AI answers): serif faces for each script */
+.font-scripture {
+  font-family: "Crimson Pro", "Noto Serif Oriya", "Tiro Telugu", serif;
+}
+/* Tiro Telugu has one weight; stop the browser faking bold. Unlayered, so it beats utility classes. */
+:lang(te) .font-scripture,
+:lang(te) .font-scripture * {
+  font-weight: 400;
 }
 .font-decorative {
   font-family: "Cinzel Decorative", "Noto Sans Oriya", "Noto Sans Telugu", serif;

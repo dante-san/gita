@@ -33,14 +33,14 @@ const AudioControl = ({ audio, t, lang, compact = false }) => {
         className="relative grid size-12 shrink-0 place-items-center rounded-full bg-orange-50 text-rose-800 shadow-sm cursor-pointer transition-colors hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
       >
         <svg viewBox="0 0 48 48" aria-hidden="true" className="absolute inset-0 size-full -rotate-90">
-          <circle cx="24" cy="24" r="21.5" fill="none" stroke="#fcd34d" strokeWidth="3" />
+          <circle cx="24" cy="24" r="21.5" fill="none" stroke="#d97706" strokeWidth="2" />
           <circle
             cx="24"
             cy="24"
             r="21.5"
             fill="none"
             stroke="#be123c"
-            strokeWidth="3"
+            strokeWidth="3.5"
             strokeLinecap="round"
             pathLength="100"
             strokeDasharray="100"
@@ -108,7 +108,7 @@ const VerseCard = ({ lang, entry, loading, onPrevious, onNext }) => {
 
       {/* Sanskrit verse: long combined verses scroll inside this box only */}
       <div className="relative purport-scroll max-h-[24dvh] lg:max-h-[30dvh] short:max-h-[20dvh] overflow-y-auto px-4 py-2 short:py-1">
-        <p className="text-center text-lg sm:text-xl font-semibold leading-relaxed text-rose-900 whitespace-pre-line">
+        <p className="font-scripture text-center text-lg sm:text-xl font-semibold leading-relaxed text-rose-900 whitespace-pre-line">
           {formatVerse(entry.verse)}
         </p>
       </div>
@@ -126,7 +126,7 @@ const VerseCard = ({ lang, entry, loading, onPrevious, onNext }) => {
         aria-valuenow={last}
         aria-label={`${t.verse} ${last} / ${total}`}
       >
-        <div className="h-full bg-gradient-to-r from-amber-500 to-rose-600" style={{ width: `${(last / total) * 100}%` }} />
+        <div className="h-full bg-gradient-to-r from-amber-600 to-rose-700" style={{ width: `${(last / total) * 100}%` }} />
       </div>
     </article>
   );
