@@ -8,13 +8,22 @@ body {
   font-family: "Crimson Pro", "Noto Sans Oriya", "Noto Sans Telugu", serif;
 }
 
-/* Reading text (verse, word meanings, translation, commentary, AI answers).
-   Anek has Odia and Telugu versions, is clear at small sizes, and differs from the header font. */
+/* Reading text (verse, word meanings, translation, commentary, AI answers): plain and clear */
 .font-scripture {
-  font-family: "Anek Odia", "Anek Telugu", sans-serif;
+  font-family: "Noto Sans Oriya", "Noto Sans Telugu", sans-serif;
 }
-.font-decorative {
-  font-family: "Cinzel Decorative", "Noto Sans Oriya", "Noto Sans Telugu", serif;
+/* Site title: rounder, bolder face so it stands apart from the reading text */
+.font-title {
+  font-family: "Baloo Bhaina 2", "Baloo Tammudu 2", "Noto Sans Oriya", "Noto Sans Telugu", sans-serif;
+}
+/* The Om sign, drawn with a proper Sanskrit font */
+.font-om {
+  font-family: "Tiro Devanagari Sanskrit", serif;
+}
+/* Glowing saffron circle that holds the Om in the header */
+.om-badge {
+  background: radial-gradient(circle at 35% 30%, #fbbf24, #d97706 60%, #b45309);
+  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.4), inset 0 0 0 2px rgba(255, 255, 255, 0.35);
 }
 .font-crimson {
   font-family: "Crimson Pro", "Noto Sans Oriya", "Noto Sans Telugu", serif;
@@ -49,7 +58,7 @@ body {
   color: rgba(218, 165, 32, 0.03);
   pointer-events: none;
   z-index: 0;
-  font-family: "Cinzel Decorative", serif;
+  font-family: "Tiro Devanagari Sanskrit", serif;
   line-height: 1;
 }
 
@@ -296,4 +305,30 @@ body {
 
 .purport-scroll::-webkit-scrollbar-thumb:active {
   background: linear-gradient(180deg, #b45309, #92400e);
+}
+
+/* Water fill in the play button: the front edge ripples while playing and goes still when paused */
+@keyframes liquid-flow {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+.liquid-wave {
+  animation: liquid-flow 1.6s linear infinite;
+}
+.liquid-wave-back {
+  animation: liquid-flow 2.4s linear infinite reverse;
+}
+.liquid-still .liquid-wave,
+.liquid-still .liquid-wave-back {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .liquid-wave,
+  .liquid-wave-back {
+    animation: none;
+  }
 }

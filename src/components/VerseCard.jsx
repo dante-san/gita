@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { LANGS } from "../constants/i18n";
 import { verseCount } from "../constants/gitaData";
 import { formatVerse, formatVerseNo, toNativeDigits } from "../utils/utils";
@@ -16,13 +16,63 @@ const formatTime = (seconds, lang) => {
   return toNativeDigits(`${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`, lang);
 };
 
+// A vertical ripple drawn as a tall strip; sliding it up by half its height loops seamlessly.
+const WAVE = "M0 0 H5 Q10 5 5 10 T5 20 T5 30 T5 40 H0 Z";
+
+// The "water" inside the play button. While playing it follows the audio every frame
+// (not just the few times a second the audio reports its time), so it glides instead of stepping.
+// Only transform is animated, which keeps it smooth on phones too.
+const LiquidFill = ({ audioRef, playing, progress }) => {
+  const fillRef = useRef(null);
+  const restAt = playing ? -1 : progress;
+
+  useEffect(() => {
+    const el = fillRef.current;
+    if (!el) return;
+    const place = (p) => {
+      el.style.transform = `translateX(${(p - 1) * 100}%)`;
+      el.style.opacity = p > 0 ? "1" : "0";
+    };
+    const audio = audioRef.current;
+    if (restAt >= 0 || !audio) {
+      place(Math.max(0, restAt));
+      return;
+    }
+    let id;
+    const frame = () => {
+      if (audio.duration > 0) place(Math.min(1, audio.currentTime / audio.duration));
+      id = requestAnimationFrame(frame);
+    };
+    id = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(id);
+  }, [restAt, audioRef]);
+
+  return (
+    <span
+      ref={fillRef}
+      aria-hidden="true"
+      className={`liquid absolute inset-0 -z-10 bg-rose-900 opacity-0 transition-opacity duration-300 will-change-transform ${playing ? "" : "liquid-still"}`}
+      style={{ transform: "translateX(-100%)" }}
+    >
+      {/* surface gloss */}
+      <span className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/15 to-transparent" />
+      {/* rippling front edge: a lighter wave behind, the main wave in front */}
+      <svg viewBox="0 0 10 40" preserveAspectRatio="none" className="liquid-wave-back absolute -right-[13px] top-0 h-[200%] w-[14px] fill-rose-800">
+        <path d={WAVE} />
+      </svg>
+      <svg viewBox="0 0 10 40" preserveAspectRatio="none" className="liquid-wave absolute -right-[10px] top-0 h-[200%] w-[11px] fill-rose-900">
+        <path d={WAVE} />
+      </svg>
+    </span>
+  );
+};
+
 // One solid button holding the play icon, the label and the time. As the verse is recited a darker
-// fill sweeps from the left edge (start) to the right edge (end), with a light line marking "now".
+// "water" fill flows from the left edge (start) to the right edge (end), its front edge rippling.
 const AudioControl = ({ audio, t, lang, compact = false }) => {
-  const { status, progress, current, duration, toggle } = audio;
+  const { status, progress, current, duration, toggle, audioRef } = audio;
   const label = status === "playing" ? t.pause : status === "error" ? t.audioError : t.play;
   const timeText = `${formatTime(current, lang)} / ${duration ? formatTime(duration, lang) : "–:––"}`;
-  const pct = progress * 100;
 
   const icon =
     status === "loading" ? (
@@ -41,14 +91,7 @@ const AudioControl = ({ audio, t, lang, compact = false }) => {
         compact ? "w-12 justify-center" : "min-w-[10.5rem] gap-2.5 pl-1.5 pr-5"
       }`}
     >
-      {/* played part */}
-      <span
-        aria-hidden="true"
-        className="absolute inset-y-0 left-0 -z-10 bg-rose-900 transition-[width] duration-300 ease-linear motion-reduce:transition-none"
-        style={{ width: `${pct}%` }}
-      >
-        {pct > 0 && pct < 100 && <span className="absolute inset-y-0 right-0 w-0.5 bg-white/70" />}
-      </span>
+      <LiquidFill audioRef={audioRef} playing={status === "playing"} progress={progress} />
 
       <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-white text-rose-700 shadow-sm">
         {icon}

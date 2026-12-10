@@ -70,5 +70,5 @@ export function useVerseAudio(src) {
   };
 
   const progress = time.duration > 0 ? Math.min(1, time.current / time.duration) : 0;
-  return { status, current: time.current, duration: time.duration, progress, toggle };
+  return { status, current: time.current, duration: time.duration, progress, toggle, audioRef };
 }
