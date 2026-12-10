@@ -1,13 +1,14 @@
 @import "tailwindcss";
 
+/* Latin fonts first; Odia and Telugu letters fall back to the Noto fonts */
 body {
-  font-family: "EB Garamond", serif;
+  font-family: "EB Garamond", "Noto Sans Oriya", "Noto Sans Telugu", serif;
 }
 .font-decorative {
-  font-family: "Cinzel Decorative", serif;
+  font-family: "Cinzel Decorative", "Noto Sans Oriya", "Noto Sans Telugu", serif;
 }
 .font-crimson {
-  font-family: "Crimson Pro", serif;
+  font-family: "Crimson Pro", "Noto Sans Oriya", "Noto Sans Telugu", serif;
 }
 
 /* Parchment texture background */
@@ -254,8 +255,8 @@ body {
 }
 
 /* Custom scrollbar for purport section - ALWAYS VISIBLE */
+/* Scrollbar look only; whether it scrolls is set by md:overflow-y-auto (phones scroll the whole page) */
 .purport-scroll {
-  overflow-y: scroll !important;
   scrollbar-width: thin;
   scrollbar-color: #d97706 #fef3c7;
   scrollbar-gutter: stable;

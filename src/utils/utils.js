@@ -1,14 +1,21 @@
+import { LANGS } from "../constants/i18n";
+
+// 47 -> "୪୭" (Odia) or "౪౭" (Telugu)
+export const toNativeDigits = (n, lang) => {
+  const zero = LANGS[lang]?.digitZero;
+  if (!zero) return String(n);
+  return String(n).replace(/[0-9]/g, (d) => String.fromCharCode(zero + Number(d)));
+};
+
+// [16, 17, 18] -> "୧୬–୧୮"
+export const formatVerseNo = (verseNo, lang) => {
+  const nums = Array.isArray(verseNo) ? verseNo : [verseNo];
+  const first = toNativeDigits(nums[0], lang);
+  return nums.length > 1 ? `${first}–${toNativeDigits(nums[nums.length - 1], lang)}` : first;
+};
+
+// Combined verses come as an array: show them with a blank line between.
 export const formatVerse = (verse) => {
   if (!verse) return "";
-
-  // If array → join each verse with newline between them
-  if (Array.isArray(verse)) {
-    return verse
-      .map((v) => v.replace(/([୦-୯]+।।)\s*/g, "$1\n"))
-      .join("\n")
-      .trim();
-  }
-
-  // If single string
-  return verse.replace(/([୦-୯]+।।)\s*/g, "$1\n").trim();
+  return (Array.isArray(verse) ? verse : [verse]).map((v) => v.trim()).join("\n\n");
 };
