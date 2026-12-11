@@ -196,7 +196,9 @@ const VerseCard = ({
   onKeepPlaying,
   onShare,
   onStartHere,
+  compact = false, // phones with the AI tab open: only the chapter and verse line, so the chat has room
 }) => {
+  const phoneHide = compact ? "max-lg:hidden" : "";
   const t = LANGS[lang];
   const audio = useVerseAudio(entry.audio_link, { autoStart, onAutoStarted, onEnded });
   const total = verseCount(entry.chapter);
@@ -225,7 +227,7 @@ const VerseCard = ({
           {onStartHere && (
             <button
               onClick={onStartHere}
-              className="text-sm font-semibold text-rose-700 underline decoration-rose-700/40 underline-offset-2 cursor-pointer hover:text-rose-900"
+              className={`${phoneHide} text-sm font-semibold text-rose-700 underline decoration-rose-700/40 underline-offset-2 cursor-pointer hover:text-rose-900`}
             >
               {t.startHere}
             </button>
@@ -233,7 +235,7 @@ const VerseCard = ({
         </div>
         {/* On short screens the play button moves up here to save space */}
         {entry.audio_link && (
-          <span className="hidden short:block">
+          <span className={`hidden short:block ${compact ? "max-lg:block" : ""}`}>
             <AudioControl audio={audio} t={t} lang={lang} compact />
           </span>
         )}
@@ -243,7 +245,7 @@ const VerseCard = ({
       </div>
 
       {/* A new verse turns the whole card in; a language change only fades the text */}
-      <div key={lang} className={enter === "enter-up" ? enter : ""}>
+      <div key={lang} className={`${enter === "enter-up" ? enter : ""} ${phoneHide}`}>
         {showVerse ? (
           <VerseText entry={entry} audio={audio} t={t} />
         ) : (
@@ -263,7 +265,7 @@ const VerseCard = ({
       </div>
 
       {/* Play button in the middle: share to its left, "keep playing" and the "reciting" sign to its right */}
-      <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-2.5 pt-1 sm:gap-3 short:hidden">
+      <div className={`relative grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-2.5 pt-1 sm:gap-3 short:hidden ${phoneHide}`}>
         <span className="flex min-w-0 items-center justify-end gap-3">
           {entry.audio_link && <RecitingBadge t={t} playing={playing} />}
           <button onClick={onShare} aria-label={t.share} title={t.share} className={`${sideBtn} border-amber-700/30 bg-white/80 text-rose-800 hover:bg-amber-100`}>

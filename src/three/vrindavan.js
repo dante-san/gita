@@ -2,8 +2,9 @@
 // and stepped halls) with its saffron flag, kadamba trees, tulsi and flowers, cows that walk and
 // graze, birds, the Yamuna, hills and far mountains rising out of the mist and above the clouds,
 // leafy plants along the bottom and leaves drifting in the wind.
-// The scene stays still; the sun leans gently towards the mouse, the shadows follow it and the
-// clouds slide a little.
+// Seen from above at 30°, like an isometric game, with the temple turned to its corner. A breeze
+// with gusts moves the grass, trees, leaves, flag and clouds together. The scene itself stays
+// still; the sun leans gently towards the mouse, the shadows follow it and the clouds slide a little.
 // Colours come from the verse's mood (CSS variables on <html>).
 //
 // Kept light: one directional light with one shadow map, simple shapes, at most 1.5× pixels,
@@ -48,7 +49,7 @@ import {
 const VIEW_H = 3.6; // world units visible top to bottom
 const TARGET = new Vector3(0, 1.57, 0);
 const CAM_DIST = 20.485; // camera distance from TARGET
-const CAM_TILT = 0.2178; // how far the camera looks down (radians)
+const CAM_TILT = Math.PI / 6; // the camera looks down 30°, like an isometric game
 // Height y at depth z that shows at screen height sy (-1.8 bottom … 1.8 top), camera straight on
 const yAt = (sy, z) => TARGET.y + (sy + Math.sin(CAM_TILT) * z) / Math.cos(CAM_TILT);
 
@@ -339,6 +340,7 @@ function makeTemple() {
     const mesh = new Mesh(geo, new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }));
     mesh.castShadow = true;
     mesh.position.set(POLE_X, 0, -0.1 + z);
+    mesh.rotation.y = Math.PI / 4; // the temple is turned 45°; the flag still flies with the wind, to the right
     temple.add(mesh);
     return { geo, inner };
   };
@@ -457,6 +459,22 @@ function makeCow(color) {
     return { hip, phase };
   });
   return { cow, body, head, tail, legs };
+}
+
+// --- Grass: three thin blades from one spot ------------------------------------------------------
+function grassGeometry() {
+  const pos = [];
+  for (const [lean, h] of [
+    [-0.035, 0.11],
+    [0.0, 0.14],
+    [0.04, 0.1],
+  ]) {
+    pos.push(lean * 0.2 - 0.012, 0, 0, lean * 0.2 + 0.012, 0, 0, lean, h, 0);
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  return geo;
 }
 
 // --- Leaves ----------------------------------------------------------------------------------------
@@ -642,13 +660,15 @@ const readMood = () => {
 };
 
 const TEMPLE_SCALE = 0.9;
-const TEMPLE_RIGHT = 2.6; // right edge of the temple, from the main tower, before scaling
+const TEMPLE_RIGHT = 1.95; // right edge of the (turned) temple on screen, from the main tower, before scaling
+const TEMPLE_Z = -0.55;
+const SUN_Z = -17.5; // behind every cloud, so clouds pass in front of the sun
 
 // Far to near. foot/top are screen heights (-1.8 … 1.8) with the camera straight on.
 const RANGES = [
-  { z: -15, foot: -0.45, top: 1.2, step: 0.5, seed: 1.3, peaks: 0.75, color: "#8391b8", haze: 0.2 },
-  { z: -11.5, foot: -0.75, top: 0.45, step: 0.42, seed: 4.1, peaks: 0.45, color: "#6a86a0", haze: 0.1 },
-  { z: -8, foot: -0.95, top: -0.12, step: 0.36, seed: 7.7, peaks: 0.15, color: "#5f8a6c", haze: 0.04 },
+  { z: -15, foot: 0.0, top: 1.45, step: 0.5, seed: 1.3, peaks: 0.75, color: "#8391b8", haze: 0.2 },
+  { z: -11.5, foot: 0.0, top: 0.95, step: 0.42, seed: 4.1, peaks: 0.45, color: "#6a86a0", haze: 0.1 },
+  { z: -8, foot: 0.0, top: 0.6, step: 0.36, seed: 7.7, peaks: 0.15, color: "#5f8a6c", haze: 0.04 },
 ];
 
 export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}) {
@@ -691,8 +711,8 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
   });
   const mistMat = new MeshBasicMaterial({ map: mistTexture(), transparent: true, depthWrite: false });
   [
-    [-13.2, -0.55, 0.0],
-    [-9.8, -0.85, -0.3],
+    [-13.2, 0.1, 0.8],
+    [-9.8, 0.1, 0.55],
   ].forEach(([z, from, to]) => {
     const h = (to - from) / Math.cos(CAM_TILT);
     const m = new Mesh(new PlaneGeometry(RANGE_W, h), mistMat);
@@ -708,7 +728,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
     clouds.push({
       sprite,
       z,
-      sy: low ? -0.05 + ((i * 7) % 5) * 0.08 : 1.05 + (i % 2) * 0.35,
+      sy: low ? 0.6 + ((i * 7) % 5) * 0.07 : 1.3 + (i % 2) * 0.25,
       x: 0,
       start: (i * 0.618) % 1,
       speed: 0.05 + ((i * 3) % 5) * 0.015,
@@ -753,7 +773,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
   for (let i = 0; i < 5; i++) {
     const b = makeBird();
     scene.add(b.bird);
-    birds.push({ ...b, offset: i * 0.37, speed: 0.06 + (i % 3) * 0.015, height: 2.2 + (i % 3) * 0.25 });
+    birds.push({ ...b, offset: i * 0.37, speed: 0.06 + (i % 3) * 0.015, sy: 0.95 + (i % 3) * 0.18 });
   }
 
   // Leafy plants along the bottom edge
@@ -775,6 +795,34 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
   }
   falling.instanceColor.needsUpdate = true;
   scene.add(falling);
+
+  // Grass tufts that bend in the wind, in waves that roll across the field (one shape drawn many times)
+  const GRASS = 320;
+  const grass = new InstancedMesh(grassGeometry(), new MeshLambertMaterial({ side: DoubleSide }), GRASS);
+  const tufts = [];
+  for (let i = 0; i < GRASS; i++) {
+    const f = (i * 0.6180339 + 0.31) % 1;
+    const z = -1.9 + ((i * 37) % 100) / 100 * 3.7;
+    tufts.push({ f, x: 0, z, size: 0.75 + ((i * 13) % 10) / 20, turn: (i * 2.39) % Math.PI });
+    grass.setColorAt(i, new Color(["#5f9a3c", "#6fae45", "#4e8a34", "#7cb84f"][i % 4]));
+  }
+  grass.instanceColor.needsUpdate = true;
+  grass.receiveShadow = true;
+  scene.add(grass);
+  const tuftDummy = new Object3D();
+  const sway = (t) => {
+    for (let i = 0; i < grass.count; i++) {
+      const g = tufts[i];
+      tuftDummy.position.set(g.x, 0, g.z);
+      tuftDummy.rotation.set(0, 0, -wind * 0.3 - Math.sin(t * 2.4 - g.x * 0.7) * 0.2 * wind);
+      tuftDummy.scale.setScalar(g.size);
+      tuftDummy.updateMatrix();
+      grass.setMatrixAt(i, tuftDummy.matrix);
+    }
+    grass.instanceMatrix.needsUpdate = true;
+  };
+  let wind = 0.5;
+  let flagTime = 0;
 
   // Flowers scattered in the grass (one shape drawn many times)
   const FLOWERS = 90;
@@ -799,7 +847,8 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
     const xAt = (f) => -viewW / 2 + f * viewW;
 
     templeX = xAt(templeFrac);
-    temple.position.set(templeX, 0, 0);
+    temple.position.set(templeX, 0, TEMPLE_Z);
+    temple.rotation.y = -Math.PI / 4; // seen from its front-left corner, halls coming towards us
     const templeEnd = templeX + TEMPLE_RIGHT * TEMPLE_SCALE;
 
     // trees: a row behind, with gaps, plus a few in front, starting past the temple and the title
@@ -813,7 +862,10 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
       tree.position.set(xAt(f), 0, front ? 0.6 : -1.3 - (slot % 3) * 0.35);
       tree.rotation.y = slot;
     });
-    tulsis.forEach((t, i) => t.position.set(templeEnd + 0.25 + i * 0.3, 0, 0.95));
+    tulsis.forEach((t, i) => {
+      t.position.set(templeEnd + 0.25 + i * 0.3, 0, 0.95);
+      t.rotation.y = Math.PI / 4;
+    });
 
     // cows wander between the temple and the right edge
     cows.forEach((c, i) => {
@@ -843,6 +895,9 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
     });
 
     falling.count = Math.min(FALLING, Math.max(8, Math.round(aspect * 2.6)));
+    grass.count = Math.min(GRASS, Math.max(60, Math.round(aspect * 30)));
+    tufts.forEach((g) => (g.x = xAt(g.f)));
+    sway(0);
 
     const dummy = new Object3D();
     const colors = ["#f9a8d4", "#fde047", "#ffffff", "#fb923c"];
@@ -875,7 +930,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
   const placeView = () => {
     camera.position.set(TARGET.x, TARGET.y + CAM_DIST * Math.sin(CAM_TILT), TARGET.z + CAM_DIST * Math.cos(CAM_TILT));
     camera.lookAt(TARGET);
-    sunGroup.position.set(templeX + 1.1 + lookNow.x * 0.8, 1.42 + lookNow.y * 0.18, -6);
+    sunGroup.position.set(templeX + 1.3 + lookNow.x * 0.8, yAt(1.2 + lookNow.y * 0.15, SUN_Z), SUN_Z);
     // Light from the upper right and in front; it turns only a few degrees as the sun moves
     sunLight.position.set(4 + lookNow.x * 1.6, 9 + lookNow.y * 0.8, 7);
     sunLight.target.position.set(0, 0, 0);
@@ -977,21 +1032,28 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
     lookNow.y += (lookWanted.y - lookNow.y) * 0.03;
     placeView();
     if (animate) {
-      waveFlag(t);
-      trees.forEach(({ crown, slot }) => (crown.rotation.z = Math.sin(t * 0.8 + slot) * 0.03));
+      // Wind: a steady breeze from the left with slow gusts; everything leans and moves with it
+      wind = Math.min(1, Math.max(0.15, 0.55 + 0.25 * Math.sin(t * 0.23) + 0.2 * Math.sin(t * 0.61 + 1.3)));
+      flagTime += dt * (0.6 + 0.7 * wind);
+      waveFlag(flagTime);
+      trees.forEach(({ crown, slot }) => {
+        crown.rotation.z = -wind * 0.07 + Math.sin(t * 2.3 + slot) * 0.02 * (0.3 + wind);
+        crown.rotation.x = Math.sin(t * 1.7 + slot * 2) * 0.012 * wind;
+      });
+      sway(t);
       moveCows(dt, t);
       birds.forEach((b) => {
         const p = ((t * b.speed + b.offset) % 1.2) - 0.1;
-        b.bird.position.set(-viewW / 2 + p * viewW, b.height + Math.sin(t * 1.3 + b.offset * 9) * 0.12, -3);
+        b.bird.position.set(-viewW / 2 + p * viewW, yAt(b.sy, -3) + Math.sin(t * 1.3 + b.offset * 9) * 0.12, -3);
         const flap = Math.sin(t * 9 + b.offset * 20) * 0.7;
         b.left.rotation.x = flap;
         b.right.rotation.x = -flap;
       });
       clumps.forEach(({ leaves }) =>
-        leaves.forEach(({ leaf, tilt, phase }) => (leaf.rotation.z = tilt + Math.sin(t * 1.1 + phase) * 0.05)),
+        leaves.forEach(({ leaf, tilt, phase }) => (leaf.rotation.z = tilt - wind * 0.14 + Math.sin(t * 2.1 + phase) * 0.06 * wind)),
       );
       clouds.forEach((c) => {
-        c.x += c.speed * dt;
+        c.x += c.speed * (0.5 + wind) * dt;
         const half = c.sprite.scale.x / 2;
         if (c.x - half > viewW / 2 + 1) c.x = -viewW / 2 - half - 1;
         c.sprite.position.set(c.x + cloudShift(), yAt(c.sy, c.z), c.z);
@@ -1003,7 +1065,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
           d.fresh = false;
         }
         d.y -= d.fall * dt;
-        d.x += (0.28 + Math.sin(t * 0.8 + d.phase) * 0.22) * dt;
+        d.x += (0.1 + wind * 0.5 + Math.sin(t * 0.8 + d.phase) * 0.15) * dt;
         if (d.y < yAt(-1.9, d.z) || d.x > viewW / 2 + 0.6) resetLeaf(d, false);
         placeLeaf(d, i, t);
       }

@@ -114,7 +114,8 @@ const AskAi = ({ lang, entry, className = "" }) => {
       aria-labelledby="ai-title"
       className={`panel min-h-0 flex-col overflow-hidden rounded-2xl ${className}`}
     >
-      <div className="flex shrink-0 items-center gap-3 border-b border-amber-700/15 bg-gradient-to-r from-amber-100 via-orange-50 to-rose-50 px-4 py-2.5">
+      {/* Phones already name it on the tab, so the heading only shows on big screens */}
+      <div className="hidden shrink-0 lg:flex items-center gap-3 border-b border-amber-700/15 bg-gradient-to-r from-amber-100 via-orange-50 to-rose-50 px-4 py-2.5">
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-amber-400 to-rose-600 text-white shadow-sm">
           <Sparkles className="size-5" />
         </span>

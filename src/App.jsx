@@ -212,6 +212,7 @@ const App = () => {
                   onKeepPlaying={onKeepPlaying}
                   onShare={() => shareVerse(lang, entry)}
                   onStartHere={showStartHere ? () => go({ chapter: 1, verse: 1 }) : null}
+                  compact={aiOpen}
                 />
                 <TabBar lang={lang} tab={shownTab} onTab={setTab} />
                 <TabPanel lang={lang} tab={shownTab} entry={entry} className={aiOpen ? "hidden lg:block" : ""} />

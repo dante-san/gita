@@ -25,8 +25,9 @@ Live site: https://dante-san.github.io/gita/
   The A− / A+ buttons make all reading text bigger (remembered for next time).
 - **Look**: the header is a small 3D Vrindavan (three.js, `src/three/vrindavan.js`): Sri Mandir of Puri in the Odisha style
   (curved ribbed tower, amalaka disc, Nila Chakra, the saffron flag, stepped pidha halls), simple blocky cows that walk
-  and graze, far mountains in mist and above the clouds, drifting clouds and leaves; the mouse moves only
-  the sun (and so the shadows) and slides the clouds, kadamba trees, tulsi, flowers, grazing cows, birds, the Yamuna and
+  and graze, far mountains in mist and above the clouds, drifting clouds and leaves; seen from above at 30° like an
+  isometric game; a breeze with gusts moves grass, trees, leaves, flag and clouds together; the mouse moves
+  only the sun (and so the shadows) and slides the clouds, kadamba trees, tulsi, flowers, grazing cows, birds, the Yamuna and
   Govardhan hill. The sun rests behind the temple and leans gently towards the mouse (or a finger on the header), so the shadows drift a little; it
   takes the verse's mood colours and becomes a moon in the cosmic mood. It loads only after the page
   is ready, separately from the main code, and only on devices that can run it smoothly; others
