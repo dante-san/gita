@@ -10,7 +10,7 @@ import { TOTAL_CHAPTERS } from "./constants/gitaData";
 import { getVerse, prefetchChapter, preloadedVerse } from "./utils/api";
 import { moodOf, moodVars } from "./constants/moods";
 import { FIRST_VERSE, firstVisit, navigate, nextPosition, parsePath, prevPosition, saveLang, savedPosition, savePosition, subscribeRoute } from "./utils/route";
-import { shareVerse } from "./utils/share";
+import { prepareShare, shareVerse } from "./utils/share";
 import { useKeepPlaying } from "./utils/useKeepPlaying";
 import { usePageTurn } from "./utils/usePageTurn";
 import { useTextSize } from "./utils/useTextSize";
@@ -211,6 +211,7 @@ const App = () => {
                   keepPlaying={keepPlaying}
                   onKeepPlaying={onKeepPlaying}
                   onShare={() => shareVerse(lang, entry)}
+                  onShareReady={() => prepareShare(lang, entry)}
                   onStartHere={showStartHere ? () => go({ chapter: 1, verse: 1 }) : null}
                   compact={aiOpen}
                 />

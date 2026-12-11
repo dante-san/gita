@@ -59,9 +59,12 @@ Live site: https://dante-san.github.io/gita/
   current language, or jumps straight to a number like `2.47` (Odia/Telugu digits work too). The
   search file `public/data/<lang>/index.json` is made by `scripts/search-index.mjs` on every
   `npm run dev` / `npm run build` and loaded only when search is opened.
-- **Verse of the day**: same verse for everyone on a given day. The search sheet shows it with a
-  colourful 1080×1350 picture (`src/utils/todayCard.js`) to share or save. A red dot on the
-  magnifier means today's verse is not seen yet.
+- **Share picture**: the share button on a verse, and "Share picture" in the search sheet, share a
+  colourful 1080×1350 picture of the verse being read (`src/utils/todayCard.js`, made by
+  `src/utils/versePicture.js`) with the verse's link as the caption. Computers that can't share
+  pictures save it and copy the link. Each verse always gets the same colours.
+- **Verse of the day**: same verse for everyone on a given day, linked under the picture in the
+  search sheet. A red dot on the magnifier means today's verse is not seen yet.
 - **Saved verses**: the bookmark button on a verse keeps it on this device (no sign-in); the list is
   in the search sheet.
 - **Offline**: `public/sw.js` keeps pages and verses you open. "Keep the whole Gita on this phone"

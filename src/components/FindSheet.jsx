@@ -1,18 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { LANGS } from "../constants/i18n";
-import { SITE_ORIGIN } from "../constants/site";
-import { buildPath } from "../utils/route";
 import { formatVerseNo } from "../utils/utils";
 import { escape, loadIndex, searchVerses, verseOfTheDay } from "../utils/searchIndex";
-import { canvasToFile, drawTodayCard } from "../utils/todayCard";
+import { shareVersePicture, versePicture } from "../utils/versePicture";
 import { markTodaySeen, toggleSaved, useSaved, verseKey } from "../utils/library";
 import { install, keepWholeGita, keptLangs, offlineSupported, useCanInstall } from "../utils/offline";
 import { Bookmark, Close, Download, Search, Share, Spinner } from "./Icons";
 
-// One sheet for finding verses: search, the verse of the day (with a picture to share),
-// saved verses, and keeping the Gita on the phone for reading without internet.
-const FindSheet = ({ lang, onClose, onGo }) => {
+// One sheet for finding verses: search, the verse being read (with a picture to share), a link
+// to the verse of the day, saved verses, and keeping the Gita on the phone for reading offline.
+const FindSheet = ({ lang, chapter, verse, onClose, onGo }) => {
   const t = LANGS[lang];
   const [rows, setRows] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -76,7 +74,7 @@ const FindSheet = ({ lang, onClose, onGo }) => {
             <Results t={t} lang={lang} results={results} query={query} onPick={go} />
           ) : (
             <div className="space-y-5">
-              {rows ? <Today t={t} lang={lang} rows={rows} onRead={go} /> : !failed && <Waiting t={t} />}
+              {rows ? <Featured t={t} lang={lang} rows={rows} chapter={chapter} verse={verse} onRead={go} /> : !failed && <Waiting t={t} />}
               <Saved t={t} lang={lang} rows={rows} saved={saved} onPick={go} />
               <Offline t={t} lang={lang} />
             </div>
@@ -128,68 +126,70 @@ const Results = ({ t, lang, results, query, onPick }) =>
     <p className="py-10 text-center text-amber-900">{t.noResults}</p>
   );
 
-// Today's verse with its picture
-const Today = ({ t, lang, rows, onRead }) => {
-  const row = useMemo(() => verseOfTheDay(rows), [rows]);
-  const [canvas, setCanvas] = useState(null);
+// The verse being read, with its picture to share. Below it, a link to the verse of the day
+// (if that is a different verse).
+const Featured = ({ t, lang, rows, chapter, verse, onRead }) => {
+  const today = useMemo(() => verseOfTheDay(rows), [rows]);
+  const current = useMemo(() => rows.find((r) => r.chapter === chapter && r.verseNo.includes(verse)) ?? today, [rows, chapter, verse, today]);
+  const isToday = current === today;
+  useEffect(() => markTodaySeen(), []);
+  return (
+    <div className="space-y-2">
+      <PictureCard t={t} lang={lang} row={current} isToday={isToday} onRead={onRead} />
+      {!isToday && (
+        <button
+          onClick={() => onRead(today)}
+          className="flex w-full items-center gap-3 rounded-2xl border border-amber-700/20 bg-white p-3 text-left hover:border-rose-600/40 hover:bg-amber-50 cursor-pointer"
+        >
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-orange-500 to-rose-600 text-white">✦</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-bold uppercase tracking-wider text-amber-800">{t.today}</span>
+            <span className="font-crimson block text-sm font-bold text-rose-800">{ref(t, lang, today)}</span>
+            <span className="font-scripture line-clamp-1 block text-sm text-rose-950/80">{today.meaning}</span>
+          </span>
+        </button>
+      )}
+    </div>
+  );
+};
+
+const PictureCard = ({ t, lang, row, isToday, onRead }) => {
+  const [url, setUrl] = useState(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    markTodaySeen();
     let alive = true;
-    drawTodayCard({
-      lang,
-      row,
-      labels: { today: t.today, title: t.title, chapter: t.chapter, verse: t.verse },
-      verseNoText: { chapter: formatVerseNo(row.chapter, lang), verse: formatVerseNo(row.verseNo, lang) },
-      site: `${SITE_ORIGIN.replace(/^https?:\/\//, "")}${buildPath({ lang, chapter: row.chapter, verse: row.verseNo[0] })}`,
-    }).then((c) => alive && setCanvas(c));
+    setUrl(null);
+    versePicture(lang, row, { today: isToday })
+      .canvas.then((c) => alive && setUrl(c.toDataURL("image/jpeg", 0.85)))
+      .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [lang, row, t]);
-
-  const url = useMemo(() => canvas?.toDataURL("image/jpeg", 0.85), [canvas]);
+  }, [lang, row, isToday]);
 
   const share = async () => {
-    if (!canvas || busy) return;
+    if (busy) return;
     setBusy(true);
     try {
-      const name = `gita-${row.chapter}-${row.verseNo[0]}.png`;
-      const file = await canvasToFile(canvas, name);
-      const link = SITE_ORIGIN + buildPath({ lang, chapter: row.chapter, verse: row.verseNo[0] });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], text: `${t.today} · ${t.title} ${ref(t, lang, row)}\n${link}` });
-      } else {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(file);
-        a.download = name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        toast.success(t.pictureSaved);
-      }
-    } catch {
-      // closed the share sheet: nothing to do
+      await shareVersePicture(lang, row, { today: isToday });
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <section aria-label={t.today} className="today-card overflow-hidden rounded-3xl p-3 text-white shadow-lg sm:p-4">
+    <section aria-label={isToday ? t.today : t.thisVerse} className="today-card overflow-hidden rounded-3xl p-3 text-white shadow-lg sm:p-4">
       <div className="flex gap-3 sm:gap-4">
         <button onClick={() => onRead(row)} className="w-32 shrink-0 self-start cursor-pointer overflow-hidden rounded-2xl shadow-md ring-1 ring-white/30 sm:w-44" aria-label={t.readIt}>
           {url ? <img src={url} alt="" className="block aspect-[4/5] w-full object-cover" /> : <span className="block aspect-[4/5] w-full animate-pulse bg-white/15" />}
         </button>
         <div className="flex min-w-0 flex-1 flex-col">
-          <p className="text-xs font-bold uppercase tracking-widest text-amber-200">{t.today}</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-amber-200">{isToday ? t.today : t.thisVerse}</p>
           <p className="font-crimson text-base font-bold">{ref(t, lang, row)}</p>
           <p className="font-scripture mt-1 line-clamp-4 text-sm leading-relaxed text-white/90 sm:line-clamp-6 sm:text-[0.95rem]">{row.meaning}</p>
           <div className="mt-auto flex flex-wrap gap-2 pt-3">
-            <button onClick={() => onRead(row)} className="min-h-10 rounded-full bg-white px-4 text-sm font-semibold text-rose-800 shadow hover:bg-amber-50 cursor-pointer">
-              {t.readIt}
-            </button>
-            <button onClick={share} disabled={!canvas || busy} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/50 bg-white/10 px-4 text-sm font-semibold hover:bg-white/20 disabled:opacity-60 cursor-pointer">
+            <button onClick={share} disabled={!url || busy} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-rose-800 shadow hover:bg-amber-50 disabled:opacity-60 cursor-pointer">
               {busy ? <Spinner className="size-4" /> : <Share className="size-4" />} {t.sharePicture}
             </button>
           </div>

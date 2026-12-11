@@ -1,7 +1,6 @@
-// Draws the "verse of the day" picture to share (1080 × 1350, the shape phones show best):
-// a bold abstract background in a different set of colours each day (glowing light, silk-like
-// ribbons, a jhoti-style mandala, fine stars and grain), and the verse on a frosted glass panel.
-import { todayStamp } from "./library";
+// Draws a verse's picture to share (1080 × 1350, the shape phones show best): a bold abstract
+// background (glowing light, silk-like ribbons, a jhoti-style mandala, fine stars and grain) in
+// colours that belong to that verse, and the meaning on a frosted glass panel.
 
 const W = 1080;
 const H = 1350;
@@ -22,7 +21,7 @@ const FONTS = {
   telugu: { text: '"Noto Sans Telugu", sans-serif', ui: '"Noto Sans Telugu", sans-serif' },
 };
 
-// Small repeatable random numbers, so the same day always gives the same picture
+// Small repeatable random numbers, so the same verse always gives the same picture
 const randomFrom = (seedText) => {
   let s = 0;
   for (const c of seedText) s = (Math.imul(s, 31) + c.charCodeAt(0)) | 0;
@@ -218,15 +217,17 @@ const wrap = (g, text, maxWidth) => {
 
 /**
  * Draws the picture and returns the canvas.
- * labels: { today, title, chapter, verse } in the reader's language; site: address shown at the foot.
+ * row: { chapter, verseNo, meaning }. heading: the line at the top (the chapter's name, or
+ * "Verse of the day"); withDate adds today's date under it. labels: { title, chapter, verse } in
+ * the reader's language; site: address shown at the foot.
  */
-export async function drawTodayCard({ lang, row, labels, site, verseNoText }) {
+export async function drawVerseCard({ lang, row, heading: headingText, withDate = false, labels, site, verseNoText }) {
   const fonts = FONTS[lang] ?? FONTS.english;
   // make sure the reading font is ready before drawing with it
   try {
     await Promise.all([
       document.fonts.load(`500 48px ${fonts.text}`, row.meaning.slice(0, 40)),
-      document.fonts.load(`600 28px ${fonts.ui}`, labels.today),
+      document.fonts.load(`600 28px ${fonts.ui}`, headingText),
     ]);
   } catch {
     // draw with whatever font is there
@@ -236,7 +237,7 @@ export async function drawTodayCard({ lang, row, labels, site, verseNoText }) {
   canvas.width = W;
   canvas.height = H;
   const g = canvas.getContext("2d");
-  const rnd = randomFrom(`${todayStamp()}-${row.chapter}-${row.verseNo[0]}`);
+  const rnd = randomFrom(`${row.chapter}-${row.verseNo[0]}`);
   const pal = PALETTES[Math.floor(rnd() * PALETTES.length)];
   background(g, pal, rnd);
 
@@ -276,23 +277,26 @@ export async function drawTodayCard({ lang, row, labels, site, verseNoText }) {
   g.textAlign = "center";
   g.textBaseline = "alphabetic";
   // the heading and date sit on a small dark pill, so bright light behind never hides them
-  const heading = lang === "english" ? `✦  ${labels.today.toUpperCase()}  ✦` : `✦  ${labels.today}  ✦`;
+  const heading = lang === "english" ? `✦  ${headingText.toUpperCase()}  ✦` : `✦  ${headingText}  ✦`;
   g.font = `600 34px ${fonts.ui}`;
   if ("letterSpacing" in g && lang === "english") g.letterSpacing = "6px";
   const hw = Math.max(g.measureText(heading).width, 360) + 90;
   g.shadowBlur = 0;
-  roundRect(g, (W - hw) / 2, 118, hw, 130, 40);
+  const pillTop = withDate ? 118 : 128;
+  roundRect(g, (W - hw) / 2, pillTop, hw, withDate ? 130 : 84, 40);
   g.fillStyle = "rgba(15,0,25,0.38)";
   g.fill();
   g.strokeStyle = "rgba(255,255,255,0.18)";
   g.lineWidth = 1.5;
   g.stroke();
   g.fillStyle = pal[4];
-  g.fillText(heading, W / 2, 172);
+  g.fillText(heading, W / 2, withDate ? 172 : 182);
   if ("letterSpacing" in g) g.letterSpacing = "0px";
-  g.fillStyle = "rgba(255,255,255,0.85)";
-  g.font = `500 30px ${fonts.ui}`;
-  g.fillText(dateText(lang), W / 2, 222);
+  if (withDate) {
+    g.fillStyle = "rgba(255,255,255,0.85)";
+    g.font = `500 30px ${fonts.ui}`;
+    g.fillText(dateText(lang), W / 2, 222);
+  }
   g.shadowBlur = 16;
 
   // The meaning, as big as fits
@@ -303,6 +307,14 @@ export async function drawTodayCard({ lang, row, labels, site, verseNoText }) {
     g.font = `500 ${size}px ${fonts.text}`;
     lines = wrap(g, row.meaning, inner);
     if (lines.length * size * 1.45 <= ph - 200) break;
+  }
+  if (size < 30) {
+    // a very long meaning: smallest size, and cut with "…" (the link has the rest)
+    size = 30;
+    g.font = `500 ${size}px ${fonts.text}`;
+    const most = Math.floor((ph - 200) / (size * 1.45));
+    lines = lines.slice(0, most);
+    lines[most - 1] = `${lines[most - 1].replace(/[\s,;:.।]+$/u, "")}…`;
   }
   const lineH = size * 1.45;
   const top = py + (ph - lines.length * lineH) / 2 + size * 0.85;

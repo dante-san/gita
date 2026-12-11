@@ -4,9 +4,33 @@ import { formatVerse, formatVerseNo } from "./utils";
 import { buildPath } from "./route";
 import { SITE_ORIGIN } from "../constants/site";
 
-// Share a verse through the phone's own share menu (WhatsApp etc.); on computers without
-// one, copy the text and link instead.
+// The verse as a share-picture row; the picture code loads only when someone goes to share
+const asRow = (entry) => ({ chapter: entry.chapter, verseNo: entry.verse_no, meaning: entry.translation });
+const pictureCode = () => import("./versePicture");
+
+// Start making the picture as soon as a finger or mouse reaches the share button, so it is
+// ready by the time the tap is done (phones only allow sharing right after a tap).
+export const prepareShare = (lang, entry) => {
+  pictureCode()
+    .then((m) => m.versePicture(lang, asRow(entry)).file)
+    .catch(() => {});
+};
+
+// Share a verse: its picture with a link back to the site. If the picture can't be made or
+// shared, the plain text and link are shared instead.
 export const shareVerse = async (lang, entry) => {
+  try {
+    const { shareVersePicture } = await pictureCode();
+    if (await shareVersePicture(lang, asRow(entry))) return;
+  } catch {
+    // fall back to the link below
+  }
+  await shareLink(lang, entry);
+};
+
+// The phone's own share menu (WhatsApp etc.) with the verse text and link; on computers without
+// one, copy them instead.
+const shareLink = async (lang, entry) => {
   const t = LANGS[lang];
   const ref = `${t.chapter} ${formatVerseNo(entry.chapter, lang)} · ${t.verse} ${formatVerseNo(entry.verse_no, lang)}`;
   const url = `${SITE_ORIGIN}${buildPath({ lang, chapter: entry.chapter, verse: entry.verse_no[0] })}`;

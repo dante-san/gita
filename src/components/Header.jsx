@@ -194,7 +194,7 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
       </div>
       {finding && (
         <Suspense fallback={null}>
-          <FindSheet lang={lang} onClose={closeFind} onGo={onPick} />
+          <FindSheet lang={lang} chapter={chapter} verse={verse} onClose={closeFind} onGo={onPick} />
         </Suspense>
       )}
     </header>

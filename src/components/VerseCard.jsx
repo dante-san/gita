@@ -217,6 +217,7 @@ const VerseCard = ({
   keepPlaying = false,
   onKeepPlaying,
   onShare,
+  onShareReady,
   onStartHere,
   compact = false, // phones with the AI tab open: only the chapter and verse line, so the chat has room
 }) => {
@@ -290,7 +291,7 @@ const VerseCard = ({
       <div className={`relative flex items-center justify-center gap-2 px-3 pb-2.5 pt-1 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-3 short:hidden ${phoneHide}`}>
         <span className="flex min-w-0 items-center justify-end gap-2 sm:gap-3">
           {entry.audio_link && <RecitingBadge t={t} playing={playing} />}
-          <button onClick={onShare} aria-label={t.share} title={t.share} className={`${sideBtn} border-amber-700/30 bg-white/80 text-rose-800 hover:bg-amber-100`}>
+          <button onClick={onShare} onPointerEnter={onShareReady} onPointerDown={onShareReady} onFocus={onShareReady} aria-label={t.share} title={t.share} className={`${sideBtn} border-amber-700/30 bg-white/80 text-rose-800 hover:bg-amber-100`}>
             <Share className="size-4" />
           </button>
           <SaveButton t={t} entry={entry} />
