@@ -105,39 +105,78 @@ function makeTemple() {
   const wheel = shadowy(new Mesh(new TorusGeometry(0.1, 0.022, 6, 16), mat("#b45309", { metalness: 0.3 })));
   wheel.position.y = 2.4;
   tower.add(wheel);
-  const pole = shadowy(new Mesh(new CylinderGeometry(0.012, 0.012, 0.75, 6), mat("#7c2d12")));
-  pole.position.y = 2.6;
+  const pole = shadowy(new Mesh(new CylinderGeometry(0.014, 0.014, 1.0, 6), mat("#7c2d12")));
+  pole.position.y = 2.72;
   tower.add(pole);
   tower.position.set(-0.15, 0, -0.2);
   temple.add(tower);
 
-  // The flag: a strip of cloth whose points move with a travelling wave each frame
-  const flagGeo = new PlaneGeometry(0.8, 0.26, 16, 3);
-  flagGeo.translate(0.4, -0.13, 0);
-  const base = flagGeo.attributes.position.array.slice();
-  const flag = shadowy(new Mesh(flagGeo, new MeshLambertMaterial({ color: "#f26b0f", side: DoubleSide })), true, false);
-  flag.position.set(-0.15 + 0.012, 2.96, -0.2);
-  temple.add(flag);
+  // Flags like on the Jagannath temple at Puri: several long, tapering flags tied one above the
+  // other on the pole, flying out in the wind. Each is a strip of cloth moved by a travelling wave.
+  const FLAGS = [
+    { len: 2.0, h: 0.22, y: 3.18, color: "#e8590c", phase: 0 },
+    { len: 1.75, h: 0.19, y: 3.06, color: "#c1121f", phase: 1.3 },
+    { len: 1.5, h: 0.17, y: 2.95, color: "#f59f00", phase: 2.4 },
+    { len: 1.3, h: 0.15, y: 2.85, color: "#d9480f", phase: 3.3 },
+    { len: 1.1, h: 0.13, y: 2.76, color: "#b5179e", phase: 4.1 },
+  ].map((spec) => {
+    const geo = new PlaneGeometry(spec.len, spec.h, 28, 2);
+    geo.translate(spec.len / 2, -spec.h / 2, 0);
+    const mesh = shadowy(
+      new Mesh(geo, new MeshLambertMaterial({ map: flagTexture(spec.color), side: DoubleSide })),
+      true,
+      false,
+    );
+    mesh.position.set(-0.15 + 0.014, spec.y, -0.2 + 0.01);
+    temple.add(mesh);
+    return { ...spec, geo, base: geo.attributes.position.array.slice() };
+  });
 
   const waveFlag = (time) => {
-    const pos = flagGeo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const x = base[i * 3];
-      const y = base[i * 3 + 1];
-      const f = x / 0.8; // 0 at the pole, 1 at the tip
-      const taper = 1 - f * 0.55; // narrower towards the tip
-      pos.setXYZ(
-        i,
-        x - Math.abs(Math.sin(f * 6 - time * 6)) * 0.03 * f,
-        y * taper + Math.sin(f * 5 - time * 5.5) * 0.05 * f - f * 0.04,
-        Math.sin(f * 7 - time * 6.5) * 0.09 * f,
-      );
+    for (const fl of FLAGS) {
+      const pos = fl.geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = fl.base[i * 3];
+        const y = fl.base[i * 3 + 1];
+        const f = x / fl.len; // 0 at the pole, 1 at the tip
+        const taper = 1 - f * 0.85; // comes to a point at the tip
+        const w = f * 4.2 - time * 3.2 + fl.phase; // the wave travels from the pole to the tip
+        pos.setXYZ(
+          i,
+          x * (1 - 0.04 * Math.abs(Math.sin(w))), // cloth bunches a little as it folds
+          y * taper + Math.sin(w * 0.8) * 0.06 * f - 0.12 * f * f, // flutter, and the tip sags a little
+          Math.sin(w) * 0.16 * f, // in and out of the wind
+        );
+      }
+      pos.needsUpdate = true;
+      fl.geo.computeVertexNormals();
     }
-    pos.needsUpdate = true;
-    flagGeo.computeVertexNormals();
   };
   waveFlag(0);
   return { temple, waveFlag };
+}
+
+// Cloth for a flag: its colour with the white moon and sun mark near the pole
+function flagTexture(color) {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 32;
+  const g = c.getContext("2d");
+  g.fillStyle = color;
+  g.fillRect(0, 0, 256, 32);
+  g.fillStyle = "rgba(255,255,255,0.18)"; // a lighter hem along the top
+  g.fillRect(0, 0, 256, 3);
+  g.fillStyle = "#fff7e6";
+  g.beginPath();
+  g.arc(26, 16, 8, 0.35 * Math.PI, 1.65 * Math.PI); // crescent moon
+  g.arc(29, 16, 6, 1.65 * Math.PI, 0.35 * Math.PI, true);
+  g.fill();
+  g.beginPath();
+  g.arc(44, 16, 3.5, 0, Math.PI * 2); // sun
+  g.fill();
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
 }
 
 // --- Trees, bushes, flowers ---------------------------------------------------------------------
@@ -346,6 +385,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
   let height = 1;
   let viewW = 1;
   let templeFrac = templeAt; // where the temple stands, 0–1 across the header
+  let templeX = 0; // the same, in scene units
 
   // Lay things out across whatever width the header has
   const layout = () => {
@@ -358,7 +398,8 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
     camera.updateProjectionMatrix();
     const xAt = (f) => -viewW / 2 + f * viewW;
 
-    temple.position.set(xAt(templeFrac), 0, 0);
+    templeX = xAt(templeFrac);
+    temple.position.set(templeX, 0, 0);
     temple.scale.setScalar(1);
     hill.position.set(xAt(0.78), -0.35, -5);
 
@@ -401,16 +442,18 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
     cam.updateProjectionMatrix();
   };
 
-  // Sun position: x and y from 0 to 1 across the header; eased so it glides
-  const sunWanted = { x: 0.82, y: 0.75 };
-  const sunNow = { x: 0.82, y: 0.75 };
+  // The sun rests just behind and above the temple. The mouse only nudges it a little
+  // (sunNow is -0.5…0.5 each way, from the middle of the screen), and it eases there slowly,
+  // so the shadows drift gently instead of swinging around.
+  const sunWanted = { x: 0, y: 0 };
+  const sunNow = { x: 0, y: 0 };
   const placeSun = () => {
-    const x = -viewW / 2 + sunNow.x * viewW;
-    const y = 0.6 + sunNow.y * 1.2;
+    const x = templeX + 1.1 + sunNow.x * 0.8;
+    const y = 1.42 + sunNow.y * 0.18;
     sunGroup.position.set(x, y, -6);
-    // light comes from the sun's side, from above and a little in front, so shadows fall across the grass
-    sunLight.position.set(x * 0.6, 7 + sunNow.y * 4, 6);
-    sunLight.target.position.set(x * 0.6 - (sunNow.x - 0.5) * 6, 0, 0);
+    // Light from the upper right and in front; it turns only a few degrees as the sun moves
+    sunLight.position.set(4 + sunNow.x * 1.6, 9 + sunNow.y * 0.8, 7);
+    sunLight.target.position.set(0, 0, 0);
   };
 
   const applyMood = () => {
@@ -433,8 +476,8 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
     frameId = requestAnimationFrame(frame);
     if (!visible || document.hidden) return;
     const t = (now - start) / 1000;
-    sunNow.x += (sunWanted.x - sunNow.x) * 0.06;
-    sunNow.y += (sunWanted.y - sunNow.y) * 0.06;
+    sunNow.x += (sunWanted.x - sunNow.x) * 0.02;
+    sunNow.y += (sunWanted.y - sunNow.y) * 0.02;
     placeSun();
     if (animate) {
       waveFlag(t);
@@ -475,8 +518,9 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
       render();
     },
     setSun: (x, y) => {
-      sunWanted.x = Math.min(0.97, Math.max(0.03, x));
-      sunWanted.y = Math.min(1, Math.max(0, y));
+      // x, y are 0–1 across the screen; keep only a small share of the movement
+      sunWanted.x = Math.min(0.5, Math.max(-0.5, x - 0.5));
+      sunWanted.y = Math.min(0.5, Math.max(-0.5, y - 0.5));
       if (!animate) {
         sunNow.x = sunWanted.x;
         sunNow.y = sunWanted.y;

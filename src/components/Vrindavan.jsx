@@ -36,13 +36,10 @@ const Vrindavan = ({ templeRef, onReady }) => {
     ro.observe(header);
     readyRef.current?.();
 
-    // The sun follows the mouse anywhere on the page, or a finger moving on the header
+    // The sun leans a little towards the mouse (anywhere on the page) or a finger on the header
     const onMove = (e) => {
       if (e.pointerType !== "mouse" && !header.contains(e.target)) return;
-      const box = header.getBoundingClientRect();
-      const x = (e.clientX - box.left) / box.width;
-      const y = 1 - Math.min(1, Math.max(0, (e.clientY - box.top) / Math.max(box.height, 1)));
-      world.setSun(x, 0.3 + y * 0.7);
+      world.setSun(e.clientX / window.innerWidth, 1 - e.clientY / window.innerHeight);
     };
     window.addEventListener("pointermove", onMove, { passive: true });
 
