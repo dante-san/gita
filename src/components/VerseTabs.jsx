@@ -1,13 +1,16 @@
-import React, { useRef } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { LANGS } from "../constants/i18n";
+import { tabIdsFor } from "../utils/tabs";
 import { BookOpen, Lamp, ListWords, Sparkles } from "./Icons";
 
-const TABS = [
-  { id: "translation", icon: BookOpen, label: (t) => t.translation },
-  { id: "synonyms", icon: ListWords, label: (t) => t.synonyms },
-  { id: "purport", icon: Lamp, label: (t) => t.purport },
-  { id: "ai", icon: Sparkles, label: (t) => t.tabAi, mobileOnly: true },
-];
+const TABS = {
+  translation: { icon: BookOpen, label: (t) => t.translation },
+  synonyms: { icon: ListWords, label: (t) => t.synonyms },
+  purport: { icon: Lamp, label: (t) => t.purport },
+  ai: { icon: Sparkles, label: (t) => t.tabAi, mobileOnly: true },
+};
+
+const tabsFor = (lang) => tabIdsFor(lang).map((id) => ({ id, ...TABS[id] }));
 
 // "word-meaning; word-meaning; ..." -> [{ word, meaning }]
 const parseWords = (text) =>
@@ -23,6 +26,21 @@ const parseWords = (text) =>
 export const TabBar = ({ lang, tab, onTab }) => {
   const t = LANGS[lang];
   const listRef = useRef(null);
+  const [pill, setPill] = useState(null); // where the sliding highlight sits
+
+  // Move the highlight under the chosen tab (and again when the bar changes size)
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const place = () => {
+      const el = list.querySelector(`[data-tab="${tab}"]`);
+      setPill(el && el.offsetParent ? { x: el.offsetLeft, w: el.offsetWidth, h: el.offsetHeight, y: el.offsetTop } : null);
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, [tab, lang]);
 
   // ARIA tabs pattern: arrow keys / Home / End move between the visible tabs
   const onKeyDown = (e) => {
@@ -38,8 +56,21 @@ export const TabBar = ({ lang, tab, onTab }) => {
   };
 
   return (
-    <div ref={listRef} onKeyDown={onKeyDown} role="tablist" aria-label="Verse sections" className="flex shrink-0 gap-1 rounded-2xl sm:rounded-full border-2 border-amber-500/60 bg-amber-100/80 p-1">
-      {TABS.map(({ id, icon, label, mobileOnly }) => {
+    <div
+      ref={listRef}
+      onKeyDown={onKeyDown}
+      role="tablist"
+      aria-label="Verse sections"
+      className="relative flex shrink-0 gap-1 rounded-2xl border border-amber-700/25 bg-amber-100/70 p-1 sm:rounded-full"
+    >
+      {pill && (
+        <span
+          aria-hidden="true"
+          className="absolute left-0 top-0 rounded-xl bg-rose-700 shadow-md shadow-rose-900/20 transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none sm:rounded-full"
+          style={{ transform: `translate(${pill.x}px, ${pill.y}px)`, width: pill.w, height: pill.h }}
+        />
+      )}
+      {tabsFor(lang).map(({ id, icon, label, mobileOnly }) => {
         const Icon = icon;
         const selected = tab === id;
         return (
@@ -52,9 +83,9 @@ export const TabBar = ({ lang, tab, onTab }) => {
             data-tab={id}
             aria-controls={id === "ai" ? "ai-panel" : "tab-panel"}
             onClick={() => onTab(id)}
-            className={`${mobileOnly ? "lg:hidden" : ""} flex min-h-11 flex-1 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-xs leading-tight font-semibold sm:flex-row sm:gap-1.5 sm:rounded-full sm:px-2 sm:text-sm cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 ${
-              selected ? "bg-rose-700 text-white shadow" : "text-rose-900 hover:bg-amber-200/70"
-            }`}
+            className={`${mobileOnly ? "lg:hidden" : ""} relative z-10 flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-xs font-semibold leading-tight cursor-pointer transition-colors duration-300 sm:flex-row sm:gap-1.5 sm:rounded-full sm:px-2 sm:text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 focus-visible:ring-offset-1 ${
+              selected ? "text-white" : "text-rose-900 hover:bg-amber-200/60"
+            } ${selected && !pill ? "bg-rose-700" : ""}`}
           >
             <Icon className="size-4 shrink-0" />
             <span className="text-center">{label(t)}</span>
@@ -65,51 +96,57 @@ export const TabBar = ({ lang, tab, onTab }) => {
   );
 };
 
+const Credit = ({ lang, entry }) => {
+  const t = LANGS[lang];
+  const link =
+    lang === "english"
+      ? { href: "https://github.com/gita/gita", text: "gita/gita (public domain)" }
+      : { href: `https://www.holy-bhagavad-gita.org/chapter/${entry.chapter}/verse/${entry.verse_no[0]}`, text: "holy-bhagavad-gita.org" };
+  return (
+    <p className="mt-5 border-t border-amber-700/15 pt-2 text-center font-sans text-xs text-amber-900/80">
+      {t.credit} ·{" "}
+      <a href={link.href} target="_blank" rel="noreferrer" className="underline decoration-amber-600/50 underline-offset-2 hover:text-rose-800">
+        {link.text}
+      </a>
+    </p>
+  );
+};
+
 // Text for the open tab. Only this box scrolls; the page never does.
-export const TabPanel = ({ tab, entry, className = "" }) => {
-  const shown = tab === "ai" ? "translation" : tab; // on big screens AI has its own column
+export const TabPanel = ({ lang, tab, entry, className = "" }) => {
+  const t = LANGS[lang];
+  const shown = tab === "ai" ? tabIdsFor(lang)[0] : tab; // on big screens AI has its own column
   const words = shown === "synonyms" ? parseWords(entry.synonyms) : [];
 
   return (
     <div
-      key={`${entry.chapter}-${entry.verse_no[0]}-${shown}`}
       id="tab-panel"
       role="tabpanel"
       aria-labelledby={`tab-${shown}`}
       tabIndex={0}
-      className={`palm-leaf purport-scroll min-h-0 flex-1 overflow-y-auto rounded-xl px-4 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 ${className}`}
+      className={`panel soft-scroll min-h-0 flex-1 overflow-y-auto rounded-2xl px-4 py-3 sm:px-6 sm:py-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 ${className}`}
     >
-      <div className="font-scripture mx-auto max-w-prose text-amber-950">
-        {shown === "translation" && <p className="text-lg font-medium leading-relaxed">{entry.translation}</p>}
+      <div key={`${lang}-${entry.chapter}-${entry.verse_no[0]}-${shown}`} className="enter-up font-scripture mx-auto max-w-prose text-rose-950">
+        {shown === "translation" && <p className="t-lead font-medium">{entry.translation}</p>}
 
         {shown === "synonyms" && (
-          <dl className="grid gap-x-3 gap-y-1.5 text-base leading-snug sm:grid-cols-[auto_1fr]">
+          <dl className="t-read grid gap-x-4 gap-y-1.5 leading-snug sm:grid-cols-[auto_1fr]">
             {words.map(({ word, meaning }, i) => (
               <div key={i} className="contents">
-                <dt className="font-bold text-rose-900">{word}</dt>
-                <dd className="mb-1 sm:mb-0">{meaning}</dd>
+                <dt className="font-semibold text-rose-800">{word}</dt>
+                <dd className="mb-1.5 sm:mb-0">{meaning}</dd>
               </div>
             ))}
           </dl>
         )}
 
         {shown === "purport" && (
-          <div className="space-y-3 text-base leading-[1.8]">
-            {entry.purport.length ? entry.purport.map((para, i) => <p key={i}>{para}</p>) : <p>—</p>}
+          <div className="t-read space-y-3">
+            {entry.purport.length ? entry.purport.map((para, i) => <p key={i}>{para}</p>) : <p className="italic text-amber-900">{t.noCommentary}</p>}
           </div>
         )}
 
-        <p className="mt-4 border-t border-amber-700/20 pt-2 text-center font-sans text-xs text-amber-900">
-          Text &amp; commentary: Swami Mukundananda,{" "}
-          <a
-            href={`https://www.holy-bhagavad-gita.org/chapter/${entry.chapter}/verse/${entry.verse_no[0]}`}
-            target="_blank"
-            rel="noreferrer"
-            className="underline hover:text-rose-800"
-          >
-            holy-bhagavad-gita.org
-          </a>
-        </p>
+        <Credit lang={lang} entry={entry} />
       </div>
     </div>
   );

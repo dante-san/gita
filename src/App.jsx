@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import toast, { Toaster } from "react-hot-toast";
 import Header from "./components/Header";
 import VerseCard from "./components/VerseCard";
@@ -6,8 +6,11 @@ import { TabBar, TabPanel } from "./components/VerseTabs";
 import AskAi from "./components/AskAi";
 import { Retry, Spinner } from "./components/Icons";
 import { LANGS } from "./constants/i18n";
-import { getVerse } from "./utils/api";
+import { TOTAL_CHAPTERS } from "./constants/gitaData";
+import { getVerse, prefetchChapter } from "./utils/api";
 import { navigate, nextPosition, parseHash, prevPosition, saveLang, savedPosition, savePosition } from "./utils/route";
+import { useTextSize } from "./utils/useTextSize";
+import { visibleTab } from "./utils/tabs";
 
 // The URL hash (#/odia/2/47) says what is shown, so links can be shared and the back button works.
 const subscribeHash = (cb) => {
@@ -16,6 +19,14 @@ const subscribeHash = (cb) => {
 };
 const getHash = () => window.location.hash;
 
+// Which way the new verse should slide in
+const enterFrom = (before, after) => {
+  if (!before) return "enter-up";
+  const a = before.chapter * 1000 + before.verse_no[0];
+  const b = after.chapter * 1000 + after.verse_no[0];
+  return b > a ? "enter-next" : b < a ? "enter-prev" : "enter-up";
+};
+
 const App = () => {
   const hash = useSyncExternalStore(subscribeHash, getHash);
   const route = parseHash(hash);
@@ -23,24 +34,30 @@ const App = () => {
   // No verse in the link: open the last verse read (or 1.1 on a first visit)
   const { chapter, verse } = route.chapter ? route : savedPosition();
   const t = LANGS[lang];
+  const textSize = useTextSize();
 
   const key = `${lang}/${chapter}/${verse}`;
-  const [result, setResult] = useState({ key: null, entry: null, error: null });
+  const [result, setResult] = useState({ key: null, entry: null, error: null, enter: "" });
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState("translation");
+  const shownRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
     getVerse(lang, chapter, verse).then(
       (entry) => {
         if (cancelled) return;
-        setResult({ key, entry, error: null });
+        setResult({ key, entry, error: null, enter: enterFrom(shownRef.current, entry) });
+        shownRef.current = entry;
         savePosition(chapter, verse);
+        // Get the neighbouring chapters ready so crossing into them has no wait
+        if (chapter < TOTAL_CHAPTERS) prefetchChapter(lang, chapter + 1);
+        if (chapter > 1) prefetchChapter(lang, chapter - 1);
       },
       (error) => {
         if (cancelled) return;
         console.error(error);
-        setResult({ key, entry: null, error });
+        setResult((r) => ({ ...r, key, entry: null, error }));
         toast.error(LANGS[lang].loadError);
       },
     );
@@ -77,15 +94,16 @@ const App = () => {
 
   useEffect(() => {
     document.documentElement.lang = t.code;
-    document.title = `${t.title} - Eternal Wisdom Portal`;
-  }, [t]);
+    document.title = lang === "english" ? "Bhagavad Gita - Eternal Wisdom Portal" : `${t.title} - Eternal Wisdom Portal`;
+  }, [t, lang]);
 
   const changeLang = (newLang) => {
     saveLang(newLang);
     navigate({ lang: newLang, chapter, verse });
   };
 
-  const aiOpen = tab === "ai"; // phones only; big screens always show the AI column
+  const shownTab = tab === "ai" ? "ai" : visibleTab(lang, tab);
+  const aiOpen = shownTab === "ai"; // phones only; big screens always show the AI column
 
   return (
     <>
@@ -93,11 +111,12 @@ const App = () => {
         position="top-center"
         toastOptions={{
           style: {
-            background: "#fce9d8",
+            background: "#fff7ed",
             color: "#7c2d12",
-            border: "2px solid #e07a5f",
+            border: "1px solid #f59e0b",
             padding: "12px 16px",
-            borderRadius: "8px",
+            borderRadius: "14px",
+            boxShadow: "0 10px 30px -12px rgba(124,45,18,.35)",
           },
         }}
       />
@@ -107,52 +126,60 @@ const App = () => {
 
       {/* Exactly one screen tall; only the inner text boxes scroll */}
       <div className="relative z-10 flex h-dvh flex-col overflow-hidden">
-        <Header lang={lang} onLangChange={changeLang} chapter={chapter} verse={verse} onPick={(c, v) => go({ chapter: c, verse: v })} />
+        <Header
+          lang={lang}
+          onLangChange={changeLang}
+          chapter={chapter}
+          verse={verse}
+          onPick={(c, v) => go({ chapter: c, verse: v })}
+          textSize={textSize}
+        />
 
-        <main className="min-h-0 flex-1 px-2 pb-2 sm:px-3 lg:px-6 lg:pb-4">
-          <div className="kumkum-border relative h-full overflow-hidden rounded-lg bg-gradient-to-br from-orange-50 via-amber-50 to-rose-50 p-2 shadow-2xl sm:p-3">
-            <div className="mandala-corner mandala-tl" aria-hidden="true"></div>
-            <div className="mandala-corner mandala-tr" aria-hidden="true"></div>
-            <div className="mandala-corner mandala-bl" aria-hidden="true"></div>
-            <div className="mandala-corner mandala-br" aria-hidden="true"></div>
-
-            {!entry ? (
-              <div className="relative grid h-full place-items-center text-center text-amber-900">
-                {error ? (
-                  <div className="space-y-3">
-                    <p className="text-lg">{t.loadError}</p>
-                    <button
-                      onClick={() => setAttempt((n) => n + 1)}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-full bg-rose-700 px-5 font-semibold text-white cursor-pointer hover:bg-rose-800"
-                    >
-                      <Retry className="size-4" /> ↻
-                    </button>
-                  </div>
-                ) : (
-                  <p className="inline-flex items-center gap-2 text-lg">
-                    <Spinner /> {t.loading}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div className="relative flex h-full min-h-0 flex-col gap-2 sm:gap-3 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)] lg:grid-rows-[minmax(0,1fr)]">
-                {/* Reading column */}
-                <div className={`flex min-h-0 flex-col gap-2 sm:gap-3 ${aiOpen ? "shrink-0 lg:shrink" : "flex-1"}`}>
-                  <VerseCard key={`${entry.chapter}-${entry.verse_no[0]}`} lang={lang} entry={entry} loading={loading} onPrevious={prev ? () => go(prev) : null} onNext={next ? () => go(next) : null} />
-                  <TabBar lang={lang} tab={tab} onTab={setTab} />
-                  <TabPanel tab={tab} entry={entry} className={aiOpen ? "hidden lg:block" : ""} />
+        <main className="min-h-0 flex-1 px-2 pt-2 pb-2 sm:px-3 lg:px-6 lg:pt-4 lg:pb-4">
+          {!entry ? (
+            <div className="grid h-full place-items-center text-center text-amber-900">
+              {error ? (
+                <div className="space-y-3">
+                  <p className="text-lg">{t.loadError}</p>
+                  <button
+                    onClick={() => setAttempt((n) => n + 1)}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-rose-700 px-5 font-semibold text-white cursor-pointer hover:bg-rose-800"
+                  >
+                    <Retry className="size-4" /> {t.retry}
+                  </button>
                 </div>
-
-                {/* AI column: its own tab on phones, always visible on big screens */}
-                <AskAi
-                  key={`${lang}/${entry.chapter}/${entry.verse_no[0]}`}
+              ) : (
+                <p className="inline-flex items-center gap-2 text-lg">
+                  <Spinner /> {t.loading}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="mx-auto flex h-full min-h-0 max-w-[96rem] flex-col gap-2 sm:gap-3 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-5">
+              {/* Reading column */}
+              <div className={`flex min-h-0 flex-col gap-2 sm:gap-3 ${aiOpen ? "shrink-0 lg:shrink" : "flex-1"}`}>
+                <VerseCard
+                  key={`${entry.chapter}-${entry.verse_no[0]}`}
                   lang={lang}
                   entry={entry}
-                  className={`${aiOpen ? "flex flex-1" : "hidden"} lg:flex`}
+                  loading={loading}
+                  enter={result.enter}
+                  onPrevious={prev ? () => go(prev) : null}
+                  onNext={next ? () => go(next) : null}
                 />
+                <TabBar lang={lang} tab={shownTab} onTab={setTab} />
+                <TabPanel lang={lang} tab={shownTab} entry={entry} className={aiOpen ? "hidden lg:block" : ""} />
               </div>
-            )}
-          </div>
+
+              {/* AI column: its own tab on phones, always visible on big screens */}
+              <AskAi
+                key={`${lang}/${entry.chapter}/${entry.verse_no[0]}`}
+                lang={lang}
+                entry={entry}
+                className={`${aiOpen ? "flex flex-1" : "hidden"} lg:flex`}
+              />
+            </div>
+          )}
         </main>
       </div>
     </>

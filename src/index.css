@@ -3,308 +3,225 @@
 /* Short screens, e.g. a phone turned sideways */
 @custom-variant short (@media (max-height: 540px));
 
+/* Reading size picked with the A- / A+ buttons (1, 1.15 or 1.3) */
+:root {
+  --scale: 1;
+  --ivory: #fffaf1;
+  --saffron: #f28c28;
+  --kumkum: #b3261e;
+  --maroon: #5b1a0e;
+  --gold: #e8c47a;
+}
+
 /* Latin fonts first; Odia and Telugu letters fall back to the Noto fonts */
 body {
   font-family: "Crimson Pro", "Noto Sans Oriya", "Noto Sans Telugu", serif;
+  color: var(--maroon);
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Reading text (verse, word meanings, translation, commentary, AI answers): plain and clear */
 .font-scripture {
-  font-family: "Noto Sans Oriya", "Noto Sans Telugu", sans-serif;
+  font-family: "Noto Sans Oriya", "Noto Sans Telugu", "Noto Serif", sans-serif;
+}
+:lang(en) .font-scripture {
+  font-family: "Noto Serif", Georgia, serif;
 }
 /* Site title: rounder, bolder face so it stands apart from the reading text */
 .font-title {
   font-family: "Baloo Bhaina 2", "Baloo Tammudu 2", "Noto Sans Oriya", "Noto Sans Telugu", sans-serif;
 }
-/* The Om sign, drawn with a proper Sanskrit font */
+:lang(en) .font-title {
+  font-family: "Crimson Pro", Georgia, serif;
+  letter-spacing: 0.01em;
+}
 .font-om {
   font-family: "Tiro Devanagari Sanskrit", serif;
-}
-/* Glowing saffron circle that holds the Om in the header */
-.om-badge {
-  background: radial-gradient(circle at 35% 30%, #fbbf24, #d97706 60%, #b45309);
-  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.4), inset 0 0 0 2px rgba(255, 255, 255, 0.35);
 }
 .font-crimson {
   font-family: "Crimson Pro", "Noto Sans Oriya", "Noto Sans Telugu", serif;
 }
 
-/* Parchment texture background */
-.parchment-bg {
-  background-color: #fef3e2;
-  background-image: repeating-linear-gradient(
-      0deg,
-      transparent,
-      transparent 2px,
-      rgba(139, 69, 19, 0.02) 2px,
-      rgba(139, 69, 19, 0.02) 4px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      transparent,
-      transparent 2px,
-      rgba(139, 69, 19, 0.02) 2px,
-      rgba(139, 69, 19, 0.02) 4px
-    );
+/* Reading sizes that follow the text size buttons */
+.t-verse {
+  font-size: calc(1.2rem * var(--scale));
+  line-height: 1.75;
+}
+.t-lead {
+  font-size: calc(1.15rem * var(--scale));
+  line-height: 1.7;
+}
+.t-read {
+  font-size: calc(1.05rem * var(--scale));
+  line-height: 1.8;
+}
+@media (min-width: 640px) {
+  .t-verse {
+    font-size: calc(1.35rem * var(--scale));
+  }
+  .t-lead {
+    font-size: calc(1.25rem * var(--scale));
+  }
 }
 
-/* Watermark OM */
+/* Page: warm ivory with a soft saffron glow and a faint mandala */
+.page-bg {
+  background-color: var(--ivory);
+  background-image:
+    radial-gradient(60rem 30rem at 50% -10rem, rgba(251, 191, 36, 0.28), transparent 70%),
+    radial-gradient(40rem 30rem at 100% 100%, rgba(244, 114, 182, 0.1), transparent 70%),
+    radial-gradient(40rem 30rem at 0% 100%, rgba(249, 115, 22, 0.1), transparent 70%);
+}
 .om-watermark {
   position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 30rem;
-  color: rgba(218, 165, 32, 0.03);
+  right: -4rem;
+  bottom: -6rem;
+  font-size: 26rem;
+  line-height: 1;
+  color: rgba(217, 119, 6, 0.05);
   pointer-events: none;
   z-index: 0;
   font-family: "Tiro Devanagari Sanskrit", serif;
-  line-height: 1;
 }
 
-/* Mandala corner decorations */
-.mandala-corner {
-  position: absolute;
-  width: 180px;
-  height: 180px;
-  opacity: 0.12;
+/* Header sky: sunrise colours with a slowly turning ring of sun rays behind the temple */
+.sky {
+  background: linear-gradient(180deg, #fde7b0 0%, #fcd9a4 45%, #fbd0b0 100%);
+  box-shadow: inset 0 -1px 0 rgba(180, 83, 9, 0.18);
 }
-.mandala-tl {
-  top: -20px;
-  left: -20px;
-  background: radial-gradient(
-    circle at center,
-    transparent 5%,
-    #8b4513 5%,
-    #8b4513 6%,
-    transparent 6%,
-    transparent 15%,
-    #c19a6b 15%,
-    #c19a6b 16%,
-    transparent 16%,
-    transparent 25%,
-    #8b4513 25%,
-    #8b4513 26%,
-    transparent 26%,
-    transparent 35%,
-    #c19a6b 35%,
-    #c19a6b 36%,
-    transparent 36%,
-    transparent 45%,
-    #8b4513 45%,
-    #8b4513 46%,
-    transparent 46%
-  );
+.sun {
+  background: radial-gradient(circle, #fff7d6 0%, #fde68a 30%, rgba(251, 191, 36, 0.55) 52%, rgba(251, 191, 36, 0) 70%);
 }
-.mandala-tr {
-  top: -20px;
-  right: -20px;
-  background: radial-gradient(
-    circle at center,
-    transparent 5%,
-    #8b4513 5%,
-    #8b4513 6%,
-    transparent 6%,
-    transparent 15%,
-    #c19a6b 15%,
-    #c19a6b 16%,
-    transparent 16%,
-    transparent 25%,
-    #8b4513 25%,
-    #8b4513 26%,
-    transparent 26%,
-    transparent 35%,
-    #c19a6b 35%,
-    #c19a6b 36%,
-    transparent 36%,
-    transparent 45%,
-    #8b4513 45%,
-    #8b4513 46%,
-    transparent 46%
-  );
+.sun-rays {
+  background: repeating-conic-gradient(from 0deg, rgba(255, 237, 180, 0.55) 0deg 6deg, transparent 6deg 18deg);
+  mask-image: radial-gradient(circle, #000 25%, transparent 70%);
+  animation: spin 90s linear infinite;
 }
-.mandala-bl {
-  bottom: -20px;
-  left: -20px;
-  background: radial-gradient(
-    circle at center,
-    transparent 5%,
-    #8b4513 5%,
-    #8b4513 6%,
-    transparent 6%,
-    transparent 15%,
-    #c19a6b 15%,
-    #c19a6b 16%,
-    transparent 16%,
-    transparent 25%,
-    #8b4513 25%,
-    #8b4513 26%,
-    transparent 26%,
-    transparent 35%,
-    #c19a6b 35%,
-    #c19a6b 36%,
-    transparent 36%,
-    transparent 45%,
-    #8b4513 45%,
-    #8b4513 46%,
-    transparent 46%
-  );
-}
-.mandala-br {
-  bottom: -20px;
-  right: -20px;
-  background: radial-gradient(
-    circle at center,
-    transparent 5%,
-    #8b4513 5%,
-    #8b4513 6%,
-    transparent 6%,
-    transparent 15%,
-    #c19a6b 15%,
-    #c19a6b 16%,
-    transparent 16%,
-    transparent 25%,
-    #8b4513 25%,
-    #8b4513 26%,
-    transparent 26%,
-    transparent 35%,
-    #c19a6b 35%,
-    #c19a6b 36%,
-    transparent 36%,
-    transparent 45%,
-    #8b4513 45%,
-    #8b4513 46%,
-    transparent 46%
-  );
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
 }
 
-/* Kumkum border - FIXED with proper angular slicing */
-.kumkum-border {
-  border: 3px solid transparent;
-  border-image: repeating-linear-gradient(
-      45deg,
-      #dc143c 0px,
-      #dc143c 8px,
-      #daa520 8px,
-      #daa520 16px,
-      #8b4513 16px,
-      #8b4513 24px
-    )
-    8;
-  /* box-shadow: 0 0 0 1px rgba(218, 165, 32, 0.3), 0 0 0 2px rgba(139, 69, 19, 0.2),
-    inset 0 2px 4px rgba(139, 69, 19, 0.1); */
+/* A thin festive border of little saffron and red triangles, like a toran */
+.toran {
+  height: 10px;
+  background:
+    linear-gradient(90deg, var(--kumkum), #d9480f, var(--kumkum)) top / 100% 3px no-repeat,
+    conic-gradient(from 135deg at 50% 0, var(--saffron) 90deg, transparent 0) 0 3px / 14px 7px repeat-x;
 }
 
-/* Embossed effect */
-.embossed {
-  text-shadow: 1px 1px 2px rgba(218, 165, 32, 0.3), -1px -1px 2px rgba(255, 255, 255, 0.8);
+/* Cards */
+.card {
+  background: linear-gradient(180deg, #fffdf8, #fff6e8);
+  border: 1px solid rgba(217, 158, 72, 0.55);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 10px 30px -12px rgba(124, 45, 18, 0.25),
+    0 2px 6px -2px rgba(124, 45, 18, 0.12);
+}
+.panel {
+  background: #fffdf9;
+  border: 1px solid rgba(217, 158, 72, 0.45);
+  box-shadow: 0 6px 20px -12px rgba(124, 45, 18, 0.25);
 }
 
-/* Lotus pattern */
-.lotus-pattern {
-  background-image: radial-gradient(ellipse 40px 60px at center, #daa520 0%, transparent 50%),
-    radial-gradient(ellipse 30px 50px at 30% 40%, #c19a6b 0%, transparent 50%),
-    radial-gradient(ellipse 30px 50px at 70% 40%, #c19a6b 0%, transparent 50%);
-  background-repeat: repeat;
-  background-size: 100px 100px;
-  opacity: 0.05;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  pointer-events: none;
+/* Read along: the line being recited lights up; the rest fade back a little */
+.verse-line {
+  transition:
+    color 0.35s ease,
+    background-color 0.35s ease,
+    opacity 0.35s ease;
+  border-radius: 0.6rem;
+  padding: 0.05rem 0.5rem;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.reading .verse-line {
+  opacity: 0.5;
+}
+.reading .verse-line.is-now {
+  opacity: 1;
+  background-color: rgba(253, 186, 116, 0.45);
+  color: #7f1d1d;
 }
 
-/* Palm leaf scripture box */
-.palm-leaf {
-  background: linear-gradient(180deg, #f5e6d3 0%, #e8d5bd 100%);
-  border: 2px solid #8b4513;
-  border-left-width: 4px;
-  border-right-width: 4px;
-  box-shadow: inset 0 2px 4px rgba(139, 69, 19, 0.1), 0 4px 8px rgba(139, 69, 19, 0.2);
+/* Little bars that move while the recitation plays (a visual sign of sound) */
+.sound-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+.sound-bars i {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: bar 0.9s ease-in-out infinite;
+}
+.sound-bars i:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.sound-bars i:nth-child(3) {
+  animation-delay: -0.6s;
+}
+.sound-bars i:nth-child(4) {
+  animation-delay: -0.15s;
+}
+@keyframes bar {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  50% {
+    transform: scaleY(1);
+  }
 }
 
-/* Kalash symbol - FIXED */
-.kalash {
-  color: #daa520;
-  text-shadow: 2px 2px 4px rgba(139, 69, 19, 0.3);
-  line-height: 1;
-  display: inline-block;
+/* A new verse slides in from the side it came from */
+@keyframes enter-next {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
 }
-
-/* Rudraksha pattern */
-.rudraksha-pattern {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, #5d3a1a, #3d2817);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.4);
-  margin: 0 3px;
-  vertical-align: middle;
+@keyframes enter-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
 }
-
-/* Verse mandala watermark */
-.verse-mandala {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 300px;
-  height: 300px;
-  opacity: 0.04;
-  background: radial-gradient(circle, transparent 20%, #daa520 20%, #daa520 21%, transparent 21%),
-    radial-gradient(circle, transparent 35%, #8b4513 35%, #8b4513 36%, transparent 36%),
-    radial-gradient(circle, transparent 50%, #daa520 50%, #daa520 51%, transparent 51%),
-    conic-gradient(
-      from 0deg,
-      #8b4513 0deg 45deg,
-      transparent 45deg 90deg,
-      #8b4513 90deg 135deg,
-      transparent 135deg 180deg,
-      #8b4513 180deg 225deg,
-      transparent 225deg 270deg,
-      #8b4513 270deg 315deg,
-      transparent 315deg 360deg
-    );
-  border-radius: 50%;
-  pointer-events: none;
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.enter-next {
+  animation: enter-next 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.enter-prev {
+  animation: enter-prev 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.enter-up {
+  animation: enter-up 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Scrollbar look for the inner text boxes (the page itself never scrolls) */
-.purport-scroll {
+.soft-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #d97706 #fef3c7;
+  scrollbar-color: #e0a458 transparent;
   scrollbar-gutter: stable;
+  overscroll-behavior: contain;
 }
-
-/* For Webkit browsers (Chrome, Safari, Edge) */
-.purport-scroll::-webkit-scrollbar {
-  width: 12px;
-  background: #fef3c7;
+.soft-scroll::-webkit-scrollbar {
+  width: 8px;
 }
-
-.purport-scroll::-webkit-scrollbar-track {
-  background: #fef3c7;
-  border-radius: 6px;
-  border: 1px solid #fbbf24;
-}
-
-.purport-scroll::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #f59e0b, #d97706);
-  border-radius: 6px;
-  border: 2px solid #92400e;
-  min-height: 40px;
-}
-
-.purport-scroll::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #d97706, #b45309);
-  cursor: pointer;
-}
-
-.purport-scroll::-webkit-scrollbar-thumb:active {
-  background: linear-gradient(180deg, #b45309, #92400e);
+.soft-scroll::-webkit-scrollbar-thumb {
+  background: #e0a458;
+  border-radius: 8px;
 }
 
 /* Water fill in the play button: the front edge ripples while playing and goes still when paused */
@@ -326,9 +243,18 @@ body {
 .liquid-still .liquid-wave-back {
   animation-play-state: paused;
 }
+
 @media (prefers-reduced-motion: reduce) {
   .liquid-wave,
-  .liquid-wave-back {
+  .liquid-wave-back,
+  .sun-rays,
+  .sound-bars i,
+  .enter-next,
+  .enter-prev,
+  .enter-up {
     animation: none;
+  }
+  .verse-line {
+    transition: none;
   }
 }

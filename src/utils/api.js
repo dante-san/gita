@@ -25,3 +25,8 @@ export const getVerse = async (lang, chapter, verse) => {
   if (!entry) throw new Error(`Verse ${chapter}.${verse} not found`);
   return { ...entry, chapter, chapter_name: data.chapter_name };
 };
+
+// Warm the cache so moving into the next chapter is instant
+export const prefetchChapter = (lang, chapter) => {
+  getChapter(lang, chapter).catch(() => {});
+};

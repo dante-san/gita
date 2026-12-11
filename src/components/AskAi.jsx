@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { LANGS } from "../constants/i18n";
-import { aiEnabled, askGemini } from "../utils/ai";
-import { Retry, Send, Sparkles, Spinner } from "./Icons";
+import { aiEnabled, askGemini, isBlockedQuestion, isCrisis } from "../utils/ai";
+import { Heart, Info, Retry, Send, Sparkles, Spinner } from "./Icons";
 
 const MAX_PER_MINUTE = 8;
 
@@ -18,7 +18,8 @@ const allowRequest = (sentAt) => {
 const AskAi = ({ lang, entry, className = "" }) => {
   const t = LANGS[lang];
   const [question, setQuestion] = useState("");
-  const [turns, setTurns] = useState([]); // { q, a, status: "loading" | "done" | "error", error }
+  // { q, a, status: "loading" | "done" | "error" | "off" | "care", error }
+  const [turns, setTurns] = useState([]);
   const abortRef = useRef(null);
   const sentAtRef = useRef([]);
   const listRef = useRef(null);
@@ -45,6 +46,17 @@ const AskAi = ({ lang, entry, className = "" }) => {
     setTurns((prev) => [...(replaceLast ? prev.slice(0, -1) : prev), { q, a: "", status: "loading" }]);
     setQuestion("");
 
+    // A person in distress gets care and a helpline straight away
+    if (isCrisis(q)) {
+      updateLast({ status: "care" });
+      return;
+    }
+    // Rude or sexual words: say no straight away, without using up the AI limit
+    if (isBlockedQuestion(q)) {
+      updateLast({ status: "off" });
+      return;
+    }
+
     const recent = allowRequest(sentAtRef.current);
     sentAtRef.current = recent;
     if (!recent.allowed) {
@@ -66,6 +78,10 @@ const AskAi = ({ lang, entry, className = "" }) => {
       updateLast({ a: answer, status: "done" });
     } catch (err) {
       if (err.name === "AbortError") return;
+      if (err.message === "off_topic") {
+        updateLast({ a: "", status: "off" });
+        return;
+      }
       console.error(err);
       updateLast({ status: "error", error: t.aiErrors[err.message] || t.aiErrors.generic });
     }
@@ -75,31 +91,31 @@ const AskAi = ({ lang, entry, className = "" }) => {
     <section
       id="ai-panel"
       aria-labelledby="ai-title"
-      className={`min-h-0 flex-col overflow-hidden rounded-xl border-2 border-rose-700/50 bg-white/85 shadow-lg ${className}`}
+      className={`panel min-h-0 flex-col overflow-hidden rounded-2xl ${className}`}
     >
-      <div className="flex shrink-0 items-center gap-2 border-b border-amber-300 bg-gradient-to-r from-amber-100 to-rose-100 px-4 py-2">
-        <Sparkles className="size-5 text-rose-700" />
+      <div className="flex shrink-0 items-center gap-3 border-b border-amber-700/15 bg-gradient-to-r from-amber-100 via-orange-50 to-rose-50 px-4 py-2.5">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-amber-400 to-rose-600 text-white shadow-sm">
+          <Sparkles className="size-5" />
+        </span>
         <div className="min-w-0">
-          <h2 id="ai-title" className="font-bold text-rose-900 leading-tight">
+          <h2 id="ai-title" className="font-bold leading-tight text-rose-900">
             {t.aiTitle}
           </h2>
-          <p className="text-xs text-amber-900 truncate">{t.aiHint}</p>
+          <p className="truncate text-sm text-amber-900">{t.aiHint}</p>
         </div>
       </div>
 
-      <div ref={listRef} className="purport-scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3" aria-live="polite">
+      <div ref={listRef} className="soft-scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3" aria-live="polite">
         {!aiEnabled ? (
           <p className="py-6 text-center italic text-amber-900">{t.aiComingSoon}</p>
-        ) : !entry ? (
-          <p className="py-6 text-center italic text-amber-900">{t.aiEmpty}</p>
         ) : turns.length === 0 ? (
-          <div className="space-y-2">
-            <p className="text-center text-sm italic text-amber-900">{t.aiReady}</p>
+          <div className="enter-up space-y-2">
+            <p className="text-center text-sm text-amber-900">{t.aiReady}</p>
             {t.suggestions.map((s) => (
               <button
                 key={s}
                 onClick={() => ask(s)}
-                className="flex w-full min-h-11 items-center gap-2 rounded-lg border border-amber-400 bg-orange-50 px-3 py-2 text-left text-base text-amber-950 cursor-pointer transition-colors hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
+                className="font-scripture flex w-full min-h-11 items-center gap-2 rounded-xl border border-amber-600/35 bg-orange-50/70 px-3 py-2 text-left text-base text-rose-950 cursor-pointer transition-[background-color,border-color,transform] duration-200 hover:-translate-y-px hover:border-amber-600/70 hover:bg-amber-100 motion-reduce:hover:translate-y-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-700"
               >
                 <Sparkles className="size-4 shrink-0 text-amber-600" />
                 {s}
@@ -108,44 +124,60 @@ const AskAi = ({ lang, entry, className = "" }) => {
           </div>
         ) : (
           turns.map((turn, i) => (
-            <div key={i} className="space-y-2">
-              <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-rose-700 px-3 py-2 text-base text-white">
+            <div key={i} className="enter-up space-y-2">
+              <div className="font-scripture ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-rose-700 px-3 py-2 text-base text-white shadow-sm">
                 <span className="sr-only">{t.you}: </span>
                 {turn.q}
               </div>
-              <div className="palm-leaf font-scripture w-fit max-w-[95%] rounded-2xl rounded-bl-sm px-3 py-2 text-base leading-relaxed text-amber-950">
-                <span className="sr-only">{t.answer}: </span>
-                {turn.status === "error" ? (
-                  <div className="flex flex-wrap items-center gap-2 text-rose-800">
-                    <span>{turn.error}</span>
-                    {i === turns.length - 1 && (
-                      <button
-                        onClick={() => ask(turn.q, { replaceLast: true })}
-                        aria-label="Try again"
-                        className="inline-flex min-h-9 items-center gap-1 rounded-full border border-rose-700 px-3 text-sm font-semibold cursor-pointer hover:bg-rose-50"
-                      >
-                        <Retry className="size-4" />
-                      </button>
-                    )}
-                  </div>
-                ) : turn.a ? (
-                  <p className="whitespace-pre-line">{turn.a}</p>
-                ) : (
-                  <span className="inline-flex items-center gap-2 italic text-amber-800">
-                    <Spinner className="size-4" /> {t.aiLoading}
-                  </span>
-                )}
-              </div>
+              {turn.status === "care" ? (
+                <div className="font-scripture flex w-fit max-w-[95%] items-start gap-2 rounded-2xl rounded-bl-md border border-rose-300 bg-rose-50 px-3 py-2 text-base text-rose-950">
+                  <Heart className="mt-0.5 size-5 shrink-0 text-rose-600" />
+                  <p>
+                    {t.care}{" "}
+                    <a href="tel:14416" className="font-bold text-rose-800 underline underline-offset-2">
+                      14416
+                    </a>
+                  </p>
+                </div>
+              ) : turn.status === "off" ? (
+                <div className="font-scripture flex w-fit max-w-[95%] items-start gap-2 rounded-2xl rounded-bl-md border border-amber-500/50 bg-amber-50 px-3 py-2 text-base text-amber-950">
+                  <Info className="mt-0.5 size-5 shrink-0 text-amber-600" />
+                  <p>{t.offTopic}</p>
+                </div>
+              ) : (
+                <div className="font-scripture t-read w-fit max-w-[95%] rounded-2xl rounded-bl-md border border-amber-700/15 bg-orange-50 px-3 py-2 text-rose-950">
+                  <span className="sr-only">{t.answer}: </span>
+                  {turn.status === "error" ? (
+                    <div className="flex flex-wrap items-center gap-2 text-rose-800">
+                      <span>{turn.error}</span>
+                      {i === turns.length - 1 && (
+                        <button
+                          onClick={() => ask(turn.q, { replaceLast: true })}
+                          aria-label={t.retry}
+                          title={t.retry}
+                          className="inline-flex min-h-9 items-center gap-1 rounded-full border border-rose-700 px-3 text-sm font-semibold cursor-pointer hover:bg-rose-50"
+                        >
+                          <Retry className="size-4" />
+                        </button>
+                      )}
+                    </div>
+                  ) : turn.a ? (
+                    <p className="whitespace-pre-line">{turn.a}</p>
+                  ) : (
+                    <span className="inline-flex items-center gap-2 text-amber-800">
+                      <Spinner className="size-4" /> {t.aiLoading}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           ))
         )}
-        {turns.some((turn) => turn.status === "done") && (
-          <p className="text-center text-xs text-amber-800">{t.aiNote}</p>
-        )}
+        {turns.some((turn) => turn.status === "done") && <p className="text-center text-xs text-amber-800">{t.aiNote}</p>}
       </div>
 
       <form
-        className="flex shrink-0 items-end gap-2 border-t border-amber-300 bg-orange-50/80 p-2"
+        className="flex shrink-0 items-end gap-2 border-t border-amber-700/15 bg-orange-50/60 p-2"
         onSubmit={(e) => {
           e.preventDefault();
           ask(question);
@@ -168,13 +200,14 @@ const AskAi = ({ lang, entry, className = "" }) => {
           }}
           disabled={!enabled}
           placeholder={t.askPlaceholder}
-          className="max-h-24 min-h-11 flex-1 resize-none rounded-lg border-2 border-amber-500 bg-white px-3 py-2 text-base text-amber-950 placeholder:text-amber-700 focus:outline-none focus-visible:border-rose-600 disabled:opacity-50 [field-sizing:content]"
+          className="font-scripture max-h-24 min-h-11 flex-1 resize-none rounded-xl border border-amber-700/35 bg-white px-3 py-2 text-base text-rose-950 placeholder:text-amber-800/70 transition-colors focus:outline-none focus-visible:border-rose-700 focus-visible:ring-2 focus-visible:ring-rose-700/30 disabled:opacity-50 [field-sizing:content]"
         />
         <button
           type="submit"
           disabled={!enabled || busy || !question.trim()}
           aria-label={t.ask}
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-amber-600 to-rose-700 text-white shadow-md cursor-pointer transition-opacity hover:from-amber-700 hover:to-rose-800 disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
+          title={t.ask}
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-amber-500 to-rose-700 text-white shadow-md cursor-pointer transition-[opacity,transform] duration-200 hover:scale-105 active:scale-95 motion-reduce:hover:scale-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 focus-visible:ring-offset-2"
         >
           {busy ? <Spinner className="size-5" /> : <Send className="size-5" />}
         </button>

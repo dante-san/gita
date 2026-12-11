@@ -1,7 +1,8 @@
-# ଶ୍ରୀମଦ୍‍ ଭଗବଦ୍‍ ଗୀତା — Bhagavad Gita in Odia and Telugu
+# ଶ୍ରୀମଦ୍‍ ଭଗବଦ୍‍ ଗୀତା — Bhagavad Gita in Odia, Telugu and English
 
-Read any verse of the Bhagavad Gita in **Odia** or **Telugu**, with word meanings, translation,
-commentary and recitation audio. You can also ask a question about the verse and get a short answer
+Read any verse of the Bhagavad Gita in **Odia**, **Telugu** or **English**, with word meanings,
+translation, commentary and recitation audio. English shows the meaning in place of the verse text;
+the same Sanskrit recitation plays in every language. You can also ask a question about the verse and get a short answer
 in the same language.
 
 Live site: https://dante-san.github.io/gita/
@@ -13,9 +14,20 @@ Live site: https://dante-san.github.io/gita/
   screens it has its own column.
 - **Verses** are stored in the app itself (`public/data/<lang>/<chapter>.json`), so the site does not
   call any outside API to show them. No CORS errors, nothing breaks if an outside API goes down.
-- **Audio**: the play button's outline fills up as the verse is recited (starts at the dot on top,
-  ends back at the dot). Switching language keeps it playing from the same spot.
-- **AI answers** come straight from Google Gemini. Only a Gemini API key is needed.
+- **Audio**: the play button fills up from left to right as the verse is recited. Switching language
+  keeps it playing from the same spot.
+- **For people who cannot hear the audio**: while the recitation plays, the line being recited lights
+  up and a "reciting" sign with moving bars shows beside the button, so nothing is told by sound alone.
+  The A− / A+ buttons make all reading text bigger (remembered for next time).
+- **Look**: an Odisha-style temple with a waving saffron flag sits in a sunrise header (plain SVG, no
+  3D library, so it stays light and smooth on phones). New verses slide in from the side you moved
+  to. All motion stops if the device asks for reduced motion.
+- **AI answers** come straight from Google Gemini. Only a Gemini API key is needed. The AI only
+  answers questions about the Gita and this verse (life questions are answered through the Gita's
+  teaching). Anything else, and anything rude or obscene about God or anyone, gets a plain "this is not
+  about the Gita" message. Obvious bad words are turned away in the browser without calling the AI.
+  If someone writes that they want to hurt themselves, they get a caring message with the free
+  Tele-MANAS helpline (14416) instead.
 - The page address keeps your place, e.g. `#/odia/2/47`, so links can be shared and the back button
   works. With no verse in the address, the app opens the last verse you read. Left and right arrow
   keys go to the previous and next verse.
@@ -65,12 +77,16 @@ npm run data
 ```
 
 Downloads the data again from [naveennamani/gita-api-vercel](https://github.com/naveennamani/gita-api-vercel)
-(MIT), checks all 700 verses are there, fixes the audio links, and saves it as plain UTF-8.
+(MIT) for Odia and Telugu, and from [gita/gita](https://github.com/gita/gita) (public domain) for English.
+It checks all verses are there, fixes the audio links, repairs known damage in the English commentary
+(missing "qu" letters, "?" where commas belong), and saves it as plain UTF-8. Run one language with
+`npm run data -- english` (English needs the Odia files, which give it the audio links).
 
 ## Credits
 
 Text, translation, commentary and audio are by Swami Mukundananda, from
 [holy-bhagavad-gita.org](https://www.holy-bhagavad-gita.org). Their copyright stays with them. This is a
-free, non-commercial reading site. The data was collected by
+free, non-commercial reading site. English translation and commentary are by Swami Sivananda, from
+the public-domain [gita/gita](https://github.com/gita/gita) data set. The data was collected by
 [naveennamani/gita-api-vercel](https://github.com/naveennamani/gita-api-vercel). See
 `public/data/LICENSE-data.txt`.
