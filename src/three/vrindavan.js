@@ -150,65 +150,64 @@ function makeTemple() {
   temple.add(hall(1.15, 0.5, 0.3, 4)); // nata mandapa
   temple.add(hall(1.55, 0.38, 0.24, 3)); // bhoga mandapa
 
-  // Two flags, as at Puri: long pennants with the moon and sun, flying from the pole above the wheel
+  // The flag: the same cloth and the same wave as the drawn temple shown on simpler devices
+  // (src/components/TempleScene.jsx): saffron fading to amber, with a red stripe inside, the wave
+  // growing from the pole to the tip. Sizes below are that drawing's units, scaled to the scene.
   const POLE_X = -0.2 + 0.013;
-  const FLAGS = [
-    { len: 1.25, h: 0.26, y: 3.34, color: "#e4570f", phase: 0 },
-    { len: 1.0, h: 0.21, y: 3.17, color: "#b3261e", phase: 1.9 },
-  ].map((spec) => {
-    const geo = new PlaneGeometry(spec.len, spec.h, 28, 3);
-    geo.translate(spec.len / 2, -spec.h / 2, 0);
-    const mesh = shadowy(new Mesh(geo, new MeshLambertMaterial({ map: flagTexture(spec.color), side: DoubleSide })), true, false);
-    mesh.position.set(POLE_X, spec.y, -0.15 + 0.01);
+  const POLE_TOP = 3.36;
+  const LEN = 44;
+  const FLAG_H = 16;
+  const STEPS = 28;
+  const S = 1.15 / LEN; // drawing units -> scene units
+
+  const makeCloth = (inner, colors, z) => {
+    const geo = new BufferGeometry();
+    const verts = new Float32Array((STEPS + 1) * 2 * 3);
+    const cols = new Float32Array((STEPS + 1) * 2 * 3);
+    const index = [];
+    const a = new Color(colors[0]);
+    const b = new Color(colors[1]);
+    for (let i = 0; i <= STEPS; i++) {
+      const c = a.clone().lerp(b, i / STEPS);
+      cols.set([c.r, c.g, c.b, c.r, c.g, c.b], i * 6);
+      if (i < STEPS) {
+        const k = i * 2;
+        index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+      }
+    }
+    geo.setAttribute("position", new Float32BufferAttribute(verts, 3));
+    geo.setAttribute("color", new Float32BufferAttribute(cols, 3));
+    geo.setIndex(index);
+    const mesh = new Mesh(geo, new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }));
+    mesh.castShadow = true;
+    mesh.position.set(POLE_X, 0, -0.15 + z);
     temple.add(mesh);
-    return { ...spec, geo, base: geo.attributes.position.array.slice() };
-  });
+    return { geo, inner };
+  };
+  const cloths = [makeCloth(0, ["#ea580c", "#f59e0b"], 0.01), makeCloth(5, ["#b91c1c", "#c2410c"], 0.016)];
 
   const waveFlag = (time) => {
-    for (const fl of FLAGS) {
-      const pos = fl.geo.attributes.position;
-      for (let i = 0; i < pos.count; i++) {
-        const x = fl.base[i * 3];
-        const y = fl.base[i * 3 + 1];
-        const f = x / fl.len; // 0 at the pole, 1 at the tip
-        const taper = 1 - f * 0.8; // narrows to a point
-        const w = f * 3.6 - time * 2.6 + fl.phase; // the wave travels from the pole to the tip
-        pos.setXYZ(
-          i,
-          x * (1 - 0.03 * Math.abs(Math.sin(w))),
-          y * taper + Math.sin(w * 0.8) * 0.045 * f - 0.08 * f * f,
-          Math.sin(w) * 0.12 * f,
-        );
+    for (const { geo, inner } of cloths) {
+      const pos = geo.attributes.position;
+      for (let i = 0; i <= STEPS; i++) {
+        const f = i / STEPS;
+        const phase = f * 5.2 - time * 5.5;
+        const sway = Math.sin(phase) * 2.6 * f + Math.sin(f * 2.3 - time * 3.1) * 1.2 * f;
+        // the cloth bunches up a little where the wave folds back
+        const x = (f * LEN - Math.abs(Math.cos(phase)) * 0.9 * f) * S;
+        const height = (FLAG_H - inner * 2.2) * (1 - f * 0.92) * S;
+        const top = POLE_TOP - (inner + sway + f * 2.2) * S;
+        const z = Math.sin(phase) * 0.035 * f; // a little depth so the light catches the folds
+        pos.setXYZ(i * 2, x, top, z);
+        pos.setXYZ(i * 2 + 1, x, top - height, z);
       }
       pos.needsUpdate = true;
-      fl.geo.computeVertexNormals();
+      geo.computeVertexNormals();
+      geo.computeBoundingSphere();
     }
   };
   waveFlag(0);
   return { temple, waveFlag };
-}
-
-// Cloth for a flag: its colour with the white moon and sun mark near the pole
-function flagTexture(color) {
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 32;
-  const g = c.getContext("2d");
-  g.fillStyle = color;
-  g.fillRect(0, 0, 256, 32);
-  g.fillStyle = "rgba(255,255,255,0.18)"; // a lighter hem along the top
-  g.fillRect(0, 0, 256, 3);
-  g.fillStyle = "#fff7e6";
-  g.beginPath();
-  g.arc(26, 16, 8, 0.35 * Math.PI, 1.65 * Math.PI); // crescent moon
-  g.arc(29, 16, 6, 1.65 * Math.PI, 0.35 * Math.PI, true);
-  g.fill();
-  g.beginPath();
-  g.arc(44, 16, 3.5, 0, Math.PI * 2); // sun
-  g.fill();
-  const tex = new CanvasTexture(c);
-  tex.colorSpace = SRGBColorSpace;
-  return tex;
 }
 
 // --- Trees, bushes, flowers ---------------------------------------------------------------------

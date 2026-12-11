@@ -3,7 +3,12 @@ import { LANGS } from "../constants/i18n";
 import VersePicker from "./VersePicker";
 import TempleScene from "./TempleScene";
 
-const Vrindavan = lazy(() => import("./Vrindavan"));
+// If the 3D code can't be loaded (bad connection), fall back to the drawn temple
+const LoadFailed = ({ onFail }) => {
+  useEffect(() => onFail?.(), [onFail]);
+  return null;
+};
+const Vrindavan = lazy(() => import("./Vrindavan").catch(() => ({ default: LoadFailed })));
 
 // The 3D scene only where it will run smoothly: not when the device asks for less motion or
 // to save data, not on phones with little memory, and only where the browser can draw 3D.
@@ -20,16 +25,19 @@ const canShow3D = () => {
   }
 };
 
-// Start loading the 3D scene once the page has settled, so reading is never held up
-function useLater3D() {
-  const [show, setShow] = useState(false);
+// Devices that get the 3D scene show only the sky until it is ready, then it fades in;
+// the drawn temple is never shown first and swapped out. The 3D code starts loading
+// as soon as the page has painted. Others get the drawn temple straight away.
+function useHeaderScene() {
+  const [mode, setMode] = useState(() => (canShow3D() ? "3d" : "flat"));
+  const [load, setLoad] = useState(false);
   useEffect(() => {
-    if (!canShow3D()) return;
-    const start = () => setShow(true);
-    const id = window.requestIdleCallback ? requestIdleCallback(start, { timeout: 2500 }) : setTimeout(start, 1200);
+    if (mode !== "3d") return;
+    const start = () => setLoad(true);
+    const id = window.requestIdleCallback ? requestIdleCallback(start, { timeout: 400 }) : setTimeout(start, 100);
     return () => (window.cancelIdleCallback ? cancelIdleCallback(id) : clearTimeout(id));
-  }, []);
-  return show;
+  }, [mode]);
+  return { mode, load: mode === "3d" && load, fallBack: () => setMode("flat") };
 }
 
 const pill =
@@ -118,29 +126,32 @@ const TextSizeButtons = ({ t, textSize }) => (
 
 const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
   const t = LANGS[lang];
-  const show3D = useLater3D();
-  const [ready3D, setReady3D] = useState(false);
+  const scene = useHeaderScene();
+  const flat = scene.mode === "flat";
   const templeRef = useRef(null);
   return (
-    <header className={`sky relative shrink-0 overflow-hidden lg:min-h-[8.5rem] short:min-h-0 ${ready3D ? "is-3d" : ""}`}>
+    <header className={`sky relative shrink-0 overflow-hidden lg:min-h-[8.5rem] short:min-h-0 ${flat ? "" : "is-3d"}`}>
       {/* stars, only seen in the cosmic mood */}
       <div aria-hidden="true" className="stars pointer-events-none absolute inset-0" />
-      {/* sun and its slowly turning rays, behind the temple (the 3D scene brings its own sun) */}
-      <div aria-hidden="true" className="flat-sun pointer-events-none absolute -top-24 left-[-3.5rem] size-64 lg:-top-28 lg:left-[-2rem] lg:size-80">
-        <div className="sun-rays absolute inset-0 rounded-full" />
-        <div className="sun absolute inset-8 rounded-full" />
-      </div>
+      {/* drawn sun and its slowly turning rays (the 3D scene brings its own sun) */}
+      {flat && (
+        <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-[-3.5rem] size-64 lg:-top-28 lg:left-[-2rem] lg:size-80">
+          <div className="sun-rays absolute inset-0 rounded-full" />
+          <div className="sun absolute inset-8 rounded-full" />
+        </div>
+      )}
 
-      {show3D && (
+      {scene.load && (
         <Suspense fallback={null}>
-          <Vrindavan templeRef={templeRef} onReady={() => setReady3D(true)} />
+          <Vrindavan templeRef={templeRef} onFail={scene.fallBack} />
         </Suspense>
       )}
 
       <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 px-3 pt-2 pb-2.5 lg:min-h-[8.5rem] lg:flex-nowrap lg:px-6 lg:pt-2.5 short:min-h-0">
         <div className="flex min-w-0 flex-1 basis-0 items-end gap-2 lg:flex-none lg:basis-auto lg:mr-auto">
-          <span ref={templeRef} className="flat-temple shrink-0">
-            <TempleScene className="-mb-2.5 block h-16 w-14 overflow-visible lg:h-24 lg:w-20 short:h-11 short:w-10" />
+          {/* The temple's place: the drawn temple, or an empty spot the 3D temple stands in */}
+          <span ref={templeRef} className="-mb-2.5 block h-16 w-14 shrink-0 lg:h-24 lg:w-20 short:h-11 short:w-10">
+            {flat && <TempleScene className="block size-full overflow-visible" />}
           </span>
           <div className="min-w-0 pb-0.5">
             {/* Phones get the short name so it is never cut off */}

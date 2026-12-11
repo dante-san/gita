@@ -198,7 +198,7 @@ html:lang(en) body {
   }
 }
 
-/* 3D Vrindavan: fades in over the drawn temple and sun, which then fade out (space is kept) */
+/* 3D Vrindavan: fades in over the plain sky once it is ready */
 .vrindavan {
   animation: fade-in 0.9s ease both;
 }
@@ -206,14 +206,6 @@ html:lang(en) body {
   from {
     opacity: 0;
   }
-}
-.flat-sun,
-.flat-temple {
-  transition: opacity 0.9s ease;
-}
-.is-3d .flat-sun,
-.is-3d .flat-temple {
-  opacity: 0;
 }
 /* Keep the title readable over the trees */
 .is-3d h1,

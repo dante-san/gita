@@ -24,7 +24,7 @@ Live site: https://dante-san.github.io/gita/
   up and a "reciting" sign with moving bars shows beside the button, so nothing is told by sound alone.
   The A− / A+ buttons make all reading text bigger (remembered for next time).
 - **Look**: the header is a small 3D Vrindavan (three.js, `src/three/vrindavan.js`): a temple after Puri's Jagannath temple
-  (ribbed tower, Nila Chakra, two flags, stepped halls in front), kadamba trees, tulsi, flowers, grazing cows, birds, the Yamuna and
+  (ribbed tower, Nila Chakra, a saffron flag waving like the drawn temple's, stepped halls in front), kadamba trees, tulsi, flowers, grazing cows, birds, the Yamuna and
   Govardhan hill. The sun rests behind the temple and leans gently towards the mouse (or a finger on the header), so the shadows drift a little; it
   takes the verse's mood colours and becomes a moon in the cosmic mood. It loads only after the page
   is ready, separately from the main code, and only on devices that can run it smoothly; others

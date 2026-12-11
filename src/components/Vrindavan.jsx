@@ -2,13 +2,13 @@ import React, { useEffect, useRef } from "react";
 import { createVrindavan } from "../three/vrindavan";
 
 // The 3D Vrindavan behind the header. Loaded only after the page is up, and only on devices
-// that can draw it comfortably (see canShow3D in Header). Calls onReady once the first picture
-// is drawn, so the plain drawn temple can fade out underneath.
-const Vrindavan = ({ templeRef, onReady }) => {
+// that can draw it comfortably (see canShow3D in Header). If 3D fails to start, calls onFail
+// so the header shows the drawn temple instead.
+const Vrindavan = ({ templeRef, onFail }) => {
   const canvasRef = useRef(null);
-  const readyRef = useRef(onReady);
+  const failRef = useRef(onFail);
   useEffect(() => {
-    readyRef.current = onReady;
+    failRef.current = onFail;
   });
 
   useEffect(() => {
@@ -21,6 +21,7 @@ const Vrindavan = ({ templeRef, onReady }) => {
       world = createVrindavan(canvas, { animate: true });
     } catch (err) {
       console.warn("3D scene not available", err);
+      failRef.current?.();
       return;
     }
 
@@ -34,7 +35,6 @@ const Vrindavan = ({ templeRef, onReady }) => {
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(header);
-    readyRef.current?.();
 
     // The sun leans a little towards the mouse (anywhere on the page) or a finger on the header
     const onMove = (e) => {
