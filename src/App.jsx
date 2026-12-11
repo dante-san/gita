@@ -47,6 +47,8 @@ const App = () => {
   const [keepPlaying, toggleKeepPlaying] = useKeepPlaying();
   // The verse to start playing by itself when it appears ("keep playing")
   const [playFor, setPlayFor] = useState(null);
+  // the scene at the top is full height until the reader scrolls a text box, then it shrinks
+  const [sceneSmall, setSceneSmall] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -172,9 +174,17 @@ const App = () => {
           verse={verse}
           onPick={(c, v) => go({ chapter: c, verse: v })}
           textSize={textSize}
+          small={sceneSmall}
         />
 
-        <main className="min-h-0 flex-1 px-2 pt-2 pb-2 sm:px-3 lg:px-6 lg:pt-4 lg:pb-4">
+        <main
+          onScrollCapture={(e) => {
+            // a gap between the two points, so the scene's own change in size can't flip it back and forth
+            const top = e.target.scrollTop ?? 0;
+            if (!sceneSmall && top > 40) setSceneSmall(true);
+            else if (sceneSmall && top < 4) setSceneSmall(false);
+          }}
+          className="min-h-0 flex-1 px-2 pt-2 pb-2 sm:px-3 lg:px-6 lg:pt-4 lg:pb-4">
           {!entry ? (
             <div className="grid h-full place-items-center text-center text-amber-900">
               {error ? (

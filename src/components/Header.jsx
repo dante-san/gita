@@ -1,8 +1,9 @@
 import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { LANGS } from "../constants/i18n";
 import VersePicker from "./VersePicker";
 import TempleScene from "./TempleScene";
-import { Search, ReadModeIcon } from "./Icons";
+import { ChevronRight, Search, ReadModeIcon } from "./Icons";
 import { unlockAudio } from "../utils/audioContext";
 import { useTodaySeen } from "../utils/library";
 
@@ -52,65 +53,102 @@ const pill =
   "min-h-10 rounded-full px-3 text-sm font-semibold cursor-pointer transition-colors duration-200 " +
   "focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 focus-visible:ring-offset-1";
 
-const LanguageSwitch = ({ lang, onChange }) => {
+const LanguageButtons = ({ lang, onChange }) => (
+  <div className="flex shrink-0 rounded-full border border-amber-700/30 bg-white/70 p-1 shadow-sm" role="group" aria-label={LANGS[lang].language}>
+    {Object.entries(LANGS).map(([key, l]) => (
+      <button
+        key={key}
+        lang={l.code}
+        onClick={() => onChange(key)}
+        aria-pressed={lang === key}
+        className={`${pill} ${lang === key ? "bg-rose-700 text-white shadow" : "text-rose-900 hover:bg-amber-100"}`}
+      >
+        {l.label}
+      </button>
+    ))}
+  </div>
+);
+
+// One "Aa" button for the language and the text size, opening a small menu
+const ViewMenu = ({ lang, onLangChange, textSize }) => {
   const t = LANGS[lang];
+  const [at, setAt] = useState(null); // where the menu opens, or null when closed
+  const button = useRef(null);
+  const menu = useRef(null);
+  const close = useCallback((focus) => {
+    setAt(null);
+    if (focus) button.current?.focus();
+  }, []);
+  const toggle = () => {
+    if (at) return close(false);
+    const r = button.current.getBoundingClientRect();
+    setAt({ top: r.bottom + 8, right: Math.max(8, window.innerWidth - r.right) });
+  };
+  useEffect(() => {
+    if (!at) return;
+    const onKey = (e) => e.key === "Escape" && close(true);
+    const onDown = (e) => !menu.current?.contains(e.target) && !button.current?.contains(e.target) && close(false);
+    const onResize = () => close(false);
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [at, close]);
   return (
     <>
-      {/* Phones: a plain dropdown saves room */}
-      <label className="sm:hidden">
-        <span className="sr-only">{t.language}</span>
-        <select
-          value={lang}
-          onChange={(e) => onChange(e.target.value)}
-          className="h-10 rounded-full border border-amber-700/40 bg-white/80 px-3 text-sm font-semibold text-rose-900 shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-700"
-        >
-          {Object.entries(LANGS).map(([key, l]) => (
-            <option key={key} value={key}>
-              {l.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div
-        className="hidden shrink-0 rounded-full border border-amber-700/30 bg-white/70 p-1 shadow-sm sm:flex"
-        role="group"
-        aria-label={t.language}
+      <button
+        ref={button}
+        onClick={toggle}
+        aria-expanded={Boolean(at)}
+        aria-haspopup="dialog"
+        aria-label={`${t.language}, ${t.textSize}`}
+        title={`${t.language}, ${t.textSize}`}
+        className={`${pill} inline-flex items-center gap-1.5 text-rose-900 hover:bg-amber-100/80 ${at ? "bg-amber-100/80" : ""}`}
       >
-        {Object.entries(LANGS).map(([key, l]) => (
-          <button
-            key={key}
-            lang={l.code}
-            onClick={() => onChange(key)}
-            aria-pressed={lang === key}
-            className={`${pill} ${lang === key ? "bg-rose-700 text-white shadow" : "text-rose-900 hover:bg-amber-100"}`}
+        <span aria-hidden="true" className="font-crimson text-lg leading-none">
+          A<span className="text-sm">a</span>
+        </span>
+        <span lang={t.code} className="hidden sm:inline">
+          {t.label}
+        </span>
+        <ChevronRight className={`hidden size-4 transition-transform sm:block ${at ? "-rotate-90" : "rotate-90"}`} />
+      </button>
+      {at &&
+        createPortal(
+          <div
+            ref={menu}
+            role="dialog"
+            aria-label={`${t.language}, ${t.textSize}`}
+            style={{ top: at.top, right: at.right }}
+            className="fixed z-[70] w-max space-y-3 rounded-2xl border border-amber-700/20 bg-white/95 p-3 shadow-xl backdrop-blur"
           >
-            {l.label}
-          </button>
-        ))}
-      </div>
+            <div className="space-y-1.5">
+              <p className="px-1 text-xs font-semibold text-amber-900/80">{t.language}</p>
+              <LanguageButtons
+                lang={lang}
+                onChange={(key) => {
+                  onLangChange(key);
+                  close(true);
+                }}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <p className="px-1 text-xs font-semibold text-amber-900/80">{t.textSize}</p>
+              <TextSizeButtons t={t} textSize={textSize} />
+            </div>
+          </div>,
+          document.body,
+        )}
     </>
   );
 };
 
-const TextSize = ({ t, textSize }) => (
-  <>
-    {/* Phones: one button that steps through the three sizes */}
-    <button
-      onClick={textSize.canGrow ? textSize.larger : textSize.reset}
-      aria-label={`${t.textSize}: ${textSize.level} / 3`}
-      title={t.textSize}
-      className={`${pill} grid size-10 place-items-center border border-amber-700/30 bg-white/80 px-0 font-crimson text-rose-900 shadow-sm sm:hidden`}
-    >
-      <span aria-hidden="true">
-        A<span className="text-xs">A</span>
-      </span>
-    </button>
-    <TextSizeButtons t={t} textSize={textSize} />
-  </>
-);
-
 const TextSizeButtons = ({ t, textSize }) => (
-  <div className="hidden shrink-0 rounded-full border border-amber-700/30 bg-white/70 p-1 shadow-sm sm:flex" role="group" aria-label={t.textSize}>
+  <div className="flex w-max shrink-0 rounded-full border border-amber-700/30 bg-white/70 p-1 shadow-sm" role="group" aria-label={t.textSize}>
     <button
       onClick={textSize.smaller}
       disabled={!textSize.canShrink}
@@ -132,7 +170,10 @@ const TextSizeButtons = ({ t, textSize }) => (
   </div>
 );
 
-const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
+// Two rows: the scene with the title written on its sky, and below it a toolbar with the chapter and
+// verse picker and the buttons, so no button sits on the scene. small: the reader has scrolled the
+// verse's text, so the scene shrinks to give the text more room (App works that out).
+const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize, small = false }) => {
   const t = LANGS[lang];
   const scene = useHeaderScene();
   const flat = scene.mode === "flat";
@@ -152,36 +193,43 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
     [chapter, verse, onPick],
   );
   return (
-    <header className={`sky relative shrink-0 overflow-hidden lg:min-h-[8.5rem] short:min-h-0 ${flat ? "" : "is-3d"}`}>
-      {/* stars, only seen in the cosmic mood */}
-      <div aria-hidden="true" className="stars pointer-events-none absolute inset-0" />
-      {/* drawn sun and its slowly turning rays (the 3D scene brings its own sun) */}
-      {flat && (
-        <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-[-3.5rem] size-64 lg:-top-28 lg:left-[-2rem] lg:size-80">
-          <div className="sun-rays absolute inset-0 rounded-full" />
-          <div className="sun absolute inset-8 rounded-full" />
-        </div>
-      )}
+    <header className="relative shrink-0">
+      <div
+        className={`sky relative overflow-hidden ease-out motion-safe:transition-[height] motion-safe:duration-500 short:h-14 ${
+          small ? "h-14 sm:h-16 lg:h-[4.5rem]" : "h-[5.5rem] sm:h-[6.5rem] lg:h-[8.5rem]"
+        } ${flat ? "" : "is-3d"}`}
+      >
+        {/* stars, only seen in the cosmic mood */}
+        <div aria-hidden="true" className="stars pointer-events-none absolute inset-0" />
+        {/* drawn sun and its slowly turning rays (the 3D scene brings its own sun) */}
+        {flat && (
+          <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-[-3.5rem] size-64 lg:-top-28 lg:left-[-2rem] lg:size-80">
+            <div className="sun-rays absolute inset-0 rounded-full" />
+            <div className="sun absolute inset-8 rounded-full" />
+          </div>
+        )}
 
-      {scene.load && (
-        <Suspense fallback={null}>
-          <Vrindavan templeRef={templeRef} onFail={scene.fallBack} />
-        </Suspense>
-      )}
+        {scene.load && (
+          <Suspense fallback={null}>
+            <Vrindavan templeRef={templeRef} onFail={scene.fallBack} chapter={chapter} verse={verse} />
+          </Suspense>
+        )}
 
-      <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 px-3 pt-2 pb-2.5 lg:min-h-[8.5rem] lg:flex-nowrap lg:px-6 lg:pt-2.5 short:min-h-0">
-        <div className="flex min-w-0 flex-1 basis-0 items-end gap-2 lg:flex-none lg:basis-auto lg:mr-auto">
+        <div className="relative flex h-full items-end gap-2 px-3 lg:px-6">
           {/* The temple's place: the drawn temple, or an empty spot the 3D temple stands in */}
-          <span ref={templeRef} className="-mb-2.5 block h-16 w-14 shrink-0 lg:h-24 lg:w-20 short:h-11 short:w-10">
+          <span
+            ref={templeRef}
+            className={`block shrink-0 short:h-11 short:w-10 ${small ? "h-11 w-10 lg:h-16 lg:w-14" : "h-16 w-14 lg:h-24 lg:w-20"}`}
+          >
             {flat && <TempleScene className="block size-full overflow-visible" />}
           </span>
-          <div className="title-plate min-w-0 pb-0.5">
+          <div className="sky-title ml-4 min-w-0 self-center sm:ml-8 lg:ml-14">
             {/* Phones get the short name so it is never cut off */}
-            <h1 className="font-title sky-ink text-lg font-bold leading-tight sm:truncate sm:text-xl lg:text-[1.75rem]">
+            <h1 className="font-title sky-ink truncate text-xl font-bold leading-tight lg:text-[1.75rem]">
               <span className="sm:hidden">{t.shortTitle}</span>
               <span className="hidden sm:inline">{t.title}</span>
             </h1>
-            <p className="font-scripture sky-ink-soft hidden truncate text-xs leading-tight sm:block sm:text-sm short:hidden">
+            <p className={`font-scripture sky-ink-soft truncate text-xs leading-tight sm:text-sm short:hidden ${small ? "hidden lg:block" : ""}`}>
               <span className="font-om" aria-hidden="true">
                 ॐ{" "}
               </span>
@@ -189,26 +237,15 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
             </p>
           </div>
         </div>
+      </div>
 
-        {/* On phones the search button sits at the end of the chapter and verse row */}
-        <div className="order-last flex w-full items-center gap-2 lg:order-none lg:w-[28rem] short:order-none short:w-auto short:flex-[2]">
-          <VersePicker lang={lang} chapter={chapter} verse={verse} onPick={onPick} className="min-w-0 flex-1" />
-          <span className="flex gap-2 sm:hidden">
-            <FindButton t={t} onOpen={() => setFinding(true)} />
-            <ReadButton t={t} onOpen={openRead} />
-          </span>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="hidden sm:block">
-            <FindButton t={t} onOpen={() => setFinding(true)} />
-          </span>
-          <span className="hidden sm:block">
-            <ReadButton t={t} onOpen={openRead} />
-          </span>
-          <TextSize t={t} textSize={textSize} />
-          <LanguageSwitch lang={lang} onChange={onLangChange} />
-        </div>
+      <div className="toolbar flex items-center gap-1 px-2 py-1.5 sm:gap-2 sm:px-3 lg:px-6">
+        <VersePicker lang={lang} chapter={chapter} verse={verse} onPick={onPick} className="min-w-0 flex-1 sm:max-w-[40rem]" />
+        <span className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
+          <FindButton t={t} onOpen={() => setFinding(true)} />
+          <ReadButton t={t} onOpen={openRead} />
+          <ViewMenu lang={lang} onLangChange={onLangChange} textSize={textSize} />
+        </span>
       </div>
       {finding && (
         <Suspense fallback={null}>
@@ -230,7 +267,7 @@ const ReadButton = ({ t, onOpen }) => (
     onClick={onOpen}
     aria-label={t.readMode}
     title={t.readMode}
-    className={`${pill} grid size-10 place-items-center border border-amber-700/30 bg-white/80 px-0 text-rose-900 shadow-sm hover:bg-amber-100`}
+    className={`${pill} grid size-10 place-items-center px-0 text-rose-900 hover:bg-amber-100/80`}
   >
     <ReadModeIcon className="size-5" />
   </button>
@@ -244,7 +281,7 @@ const FindButton = ({ t, onOpen }) => {
       onClick={onOpen}
       aria-label={seen ? t.findTitle : `${t.findTitle} · ${t.today}`}
       title={t.findTitle}
-      className={`${pill} relative grid size-10 place-items-center border border-amber-700/30 bg-white/80 px-0 text-rose-900 shadow-sm hover:bg-amber-100`}
+      className={`${pill} relative grid size-10 place-items-center px-0 text-rose-900 hover:bg-amber-100/80`}
     >
       <Search className="size-5" />
       {!seen && <span aria-hidden="true" className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-rose-600 ring-2 ring-white" />}

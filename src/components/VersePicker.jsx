@@ -3,9 +3,10 @@ import { chaptersData, verseCount } from "../constants/gitaData";
 import { LANGS } from "../constants/i18n";
 import { toNativeDigits } from "../utils/utils";
 
+// The chapter and the verse sit together in one rounded capsule, with a thin line between them
 const selectClass =
-  "h-11 w-full min-w-0 appearance-none truncate rounded-xl border border-amber-700/35 bg-white/85 pl-3 pr-8 text-base text-rose-950 shadow-sm " +
-  "cursor-pointer transition-colors hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 focus-visible:ring-offset-1";
+  "h-10 w-full min-w-0 appearance-none truncate rounded-full bg-transparent pl-4 pr-8 text-[0.95rem] text-rose-950 " +
+  "cursor-pointer transition-colors hover:bg-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-700";
 
 // A small down arrow, since appearance-none hides the browser's own
 const Arrow = () => (
@@ -18,8 +19,8 @@ const Arrow = () => (
 const VersePicker = ({ lang, chapter, verse, onPick, className = "" }) => {
   const t = LANGS[lang];
   return (
-    <div className={`grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-2 ${className}`}>
-      <label className="relative min-w-0">
+    <div className={`flex h-10 items-center rounded-full border border-amber-700/30 bg-white/80 shadow-sm ${className}`}>
+      <label className="relative min-w-0 flex-1">
         <span className="sr-only">{t.chapter}</span>
         <select value={chapter} onChange={(e) => onPick(Number(e.target.value), 1)} className={selectClass}>
           {chaptersData.chapters.map((ch) => (
@@ -30,7 +31,8 @@ const VersePicker = ({ lang, chapter, verse, onPick, className = "" }) => {
         </select>
         <Arrow />
       </label>
-      <label className="relative min-w-0">
+      <span aria-hidden="true" className="h-5 w-px shrink-0 bg-amber-700/25" />
+      <label className="relative shrink-0">
         <span className="sr-only">{t.verse}</span>
         <select value={verse} onChange={(e) => onPick(chapter, Number(e.target.value))} className={selectClass}>
           {Array.from({ length: verseCount(chapter) }, (_, i) => i + 1).map((v) => (
