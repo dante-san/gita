@@ -861,8 +861,8 @@ function makeDiya(glowMat) {
 }
 
 // Lotus leaves (flat, with a notch) and lotus flowers (petals and a golden heart), many drawn at once
-const PAD_GEO = new CircleGeometry(0.055, 12, 0.35, Math.PI * 2 - 0.35).rotateX(-Math.PI / 2);
-const PETAL_GEO = new SphereGeometry(0.02, 6, 4).scale(0.5, 1.5, 0.25).translate(0, 0.027, 0);
+const PAD_GEO = new CircleGeometry(0.075, 12, 0.35, Math.PI * 2 - 0.35).rotateX(-Math.PI / 2);
+const PETAL_GEO = new SphereGeometry(0.028, 6, 4).scale(0.5, 1.5, 0.25).translate(0, 0.038, 0);
 
 function makeTulsi() {
   const g = new Group();
@@ -1764,7 +1764,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
   const BLOOMS = lite ? 12 : 24;
   const lotusPads = new InstancedMesh(PAD_GEO, mat("#ffffff", { side: DoubleSide }), PADS);
   const lotusPetals = new InstancedMesh(PETAL_GEO, mat("#f6a3c0"), BLOOMS * 8);
-  const lotusHearts = new InstancedMesh(new SphereGeometry(0.012, 6, 4), mat("#f5c518"), BLOOMS);
+  const lotusHearts = new InstancedMesh(new SphereGeometry(0.017, 6, 4), mat("#f5c518"), BLOOMS);
   lotusPads.receiveShadow = true;
   scene.add(lotusPads, lotusPetals, lotusHearts);
   const padColors = ["#4f9a42", "#3f8a3a", "#5aa64a"].map((c) => new Color(c));
@@ -2292,6 +2292,69 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
     voyage.total = voyage.lens[voyage.lens.length - 1] || 1;
     rowBoat(0, 0);
 
+    // life on the water (see moveWater): lotus beds by the banks, off the boat's way and clear
+    // of the ghat; the egrets' and ducks' spots; the lamps spread along the whole river
+    riverLens = [0];
+    for (let i = 1; i < riverLine.length; i++) riverLens.push(riverLens[i - 1] + riverLine[i].distanceTo(riverLine[i - 1]));
+    const toSteps = riverLens[toGhat - 1];
+    let pads = 0;
+    let lotuses = 0;
+    const beds = Math.min(16, Math.max(4, Math.round(toSteps / 2.6)));
+    for (let k = 0; k < beds; k++) {
+      const d = 0.6 + ((k * 0.618 + 0.13) % 1) * Math.max(0.5, toSteps - 2.0);
+      const side = k % 2 ? 1 : -1;
+      for (let j = 0; j < 5 && pads < PADS; j++) {
+        const along = d + (j - 2) * 0.1 + (((j * 37) % 5) - 2) * 0.012;
+        const off = side * (riverAt(along, 0).half - 0.095 - ((j * 0.37 + k * 0.11) % 1) * 0.06);
+        const q = riverAt(along, off);
+        waterDummy.position.set(q.x, 0.0135 + j * 0.0003, q.z);
+        waterDummy.rotation.set(0, k * 1.7 + j * 2.3, 0);
+        waterDummy.scale.setScalar(0.75 + ((j * 0.29 + k * 0.13) % 1) * 0.5);
+        waterDummy.updateMatrix();
+        lotusPads.setMatrixAt(pads, waterDummy.matrix);
+        lotusPads.setColorAt(pads, padColors[(j + k) % 3]);
+        pads++;
+        if ((j === 1 || (j === 3 && k % 2 === 0)) && lotuses < BLOOMS) {
+          waterDummy.scale.setScalar(1);
+          waterDummy.position.set(q.x, 0.026, q.z);
+          waterDummy.rotation.set(0, 0, 0);
+          waterDummy.updateMatrix();
+          lotusHearts.setMatrixAt(lotuses, waterDummy.matrix);
+          for (let r = 0; r < 8; r++) {
+            const inner = r >= 5;
+            waterDummy.position.set(q.x, 0.015, q.z);
+            waterDummy.rotation.set(inner ? 0.35 : 1.0, (inner ? (r - 5) / 3 + 0.5 : r / 5) * Math.PI * 2 + k, 0, "YXZ");
+            waterDummy.scale.setScalar(inner ? 0.8 : 1);
+            waterDummy.updateMatrix();
+            lotusPetals.setMatrixAt(lotuses * 8 + r, waterDummy.matrix);
+          }
+          lotuses++;
+        }
+      }
+    }
+    lotusPads.count = pads;
+    lotusHearts.count = lotuses;
+    lotusPetals.count = lotuses * 8;
+    [lotusPads, lotusHearts, lotusPetals].forEach((m) => (m.instanceMatrix.needsUpdate = true));
+    if (lotusPads.instanceColor) lotusPads.instanceColor.needsUpdate = true;
+    egrets.forEach((e, i) => {
+      if (e.placed && !e.flying && e.d < toSteps - 1.2) return;
+      e.d = toSteps * [0.22, 0.52, 0.8][i];
+      e.flying = false;
+      e.placed = true;
+    });
+    flocks.forEach((f, i) => {
+      f.min = toSteps * (i ? 0.62 : 0.3);
+      f.max = Math.min(toSteps - 1.4, f.min + 3.5);
+      f.off = (i ? 1 : -1) * 0.13;
+      if (!f.placed || f.d < f.min || f.d > f.max) {
+        f.d = (f.min + f.max) / 2;
+        f.placed = true;
+      }
+    });
+    diyas.forEach((y, i) => (y.d = (Math.floor(i / 2) / Math.ceil(diyas.length / 2) + (i % 2) * 0.006 + ((i * 0.37) % 1) * 0.02) * riverLens[riverLens.length - 1]));
+    moveWater(0, 0);
+
     // leaf clumps: the corners, and a few in between on wide screens
     const spots = aspect > 5 ? [0.0, 0.33, 0.57, 0.8, 1.0] : [0.0, 0.62, 1.0];
     clumps.forEach(({ clump }, i) => {
@@ -2383,6 +2446,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
     });
     mistMat.color.copy(mist);
     mistMat.opacity = night ? 0.6 : 1;
+    diyaGlow.opacity = night ? 1 : 0.6;
     const cloud = night ? new Color("#94a3b8") : new Color("#ffffff").lerp(new Color(m.sky), 0.12);
     clouds.forEach((c) => {
       c.sprite.material.color.copy(cloud);
@@ -2534,6 +2598,71 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
     });
   };
 
+  // Life on the water: egrets fish and now and then fly off to a new spot; ducks paddle to and fro
+  // along a bank, the ducklings in a line behind; the lamps drift downstream, flames flickering
+  const egretSpot = (e) => {
+    const q = riverAt(e.d, e.side * (riverAt(e.d, 0).half - 0.03));
+    return { x: q.x, z: q.z, yaw: Math.atan2(-q.dz, q.dx) + e.side * 0.6 };
+  };
+  const moveWater = (dt, t) => {
+    if (riverLens.length < 2) return;
+    const total = riverLens[riverLens.length - 1];
+    const toSteps = riverLens[Math.max(0, toGhat - 1)];
+    egrets.forEach((e, i) => {
+      e.wait -= dt;
+      if (e.flying) {
+        e.u = Math.min(1, e.u + dt / 2.8);
+        const u = e.u * e.u * (3 - 2 * e.u);
+        e.bird.position.set(e.from.x + (e.to.x - e.from.x) * u, Math.sin(Math.PI * e.u) * 0.5, e.from.z + (e.to.z - e.from.z) * u);
+        e.bird.rotation.y = Math.atan2(-(e.to.z - e.from.z), e.to.x - e.from.x);
+        const flap = Math.sin(t * 11 + i);
+        e.wings.forEach(({ pivot, side }) => (pivot.rotation.x = side * (0.3 - 0.9 * flap) * (e.u < 0.96 ? 1 : 0)));
+        e.legs.rotation.z = 1.2 * Math.sin(Math.PI * e.u);
+        e.neck.rotation.z = 0.5 * Math.sin(Math.PI * e.u);
+        if (e.u >= 1) {
+          e.flying = false;
+          e.wait = 12 + Math.random() * 16;
+        }
+        return;
+      }
+      const at = egretSpot(e);
+      e.bird.position.set(at.x, 0, at.z);
+      e.bird.rotation.y = at.yaw;
+      e.wings.forEach(({ pivot, side }) => (pivot.rotation.x = side * 1.3));
+      e.legs.rotation.z = 0;
+      const strike = Math.max(0, Math.sin(t * 0.7 + i * 2.1)) ** 6; // now and then a stab at a fish
+      e.neck.rotation.z = -1.1 * strike;
+      if (e.wait <= 0 && dt > 0) {
+        e.from = at;
+        e.d = 0.8 + Math.random() * Math.max(0.5, toSteps - 2.2);
+        e.side = Math.random() < 0.5 ? 1 : -1;
+        e.to = egretSpot(e);
+        e.u = 0;
+        e.flying = true;
+      }
+    });
+    flocks.forEach((f) => {
+      f.d += f.dir * 0.05 * dt;
+      if (f.d > f.max || f.d < f.min) {
+        f.dir = -f.dir;
+        f.d = Math.min(f.max, Math.max(f.min, f.d));
+      }
+      f.ducks.forEach((duck, k) => {
+        const q = riverAt(f.d - f.dir * k * 0.1, f.off);
+        duck.position.set(q.x, 0.006 + Math.sin(t * 3 + k * 1.3) * 0.003, q.z);
+        duck.rotation.y = Math.atan2(-q.dz * f.dir, q.dx * f.dir);
+      });
+    });
+    diyas.forEach((y, i) => {
+      y.d = (y.d + 0.04 * dt) % total;
+      const q = riverAt(y.d, y.off * (riverAt(y.d, 0).half / 0.31));
+      y.diya.position.set(q.x, 0.01 + Math.sin(t * 1.6 + i) * 0.003, q.z);
+      y.diya.rotation.y = t * y.spin;
+      y.flame.scale.set(1, 1 + 0.25 * Math.sin(t * 17 + i * 3) * Math.sin(t * 5.3 + i), 1);
+      y.glow.scale.setScalar(0.16 * (1 + 0.1 * Math.sin(t * 13 + i * 2)));
+    });
+  };
+
   // Frame rate: 60, or 30 in lite mode. A speed check after loading has settled steps down to lite
   // mode only if the device is clearly too slow, and to the drawn temple only if even that is.
   // It uses the middle (median) frame time, so one busy moment (opening search, starting audio,
@@ -2603,6 +2732,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
       moveCows(dt, t);
       moveDeer(dt, t);
       movePeacocks(dt, t);
+      moveWater(dt, t);
       rowBoat(dt, t);
       sing(dt, t);
       birds.forEach((b) => {
@@ -2642,6 +2772,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
     moveCows(0, 0);
     moveDeer(0, 0);
     movePeacocks(0, 0);
+    moveWater(0, 0);
     clouds.forEach((c) => c.sprite.position.set(c.x + cloudShift(), yAt(c.sy, c.z), c.z));
     for (let i = 0; i < falling.count; i++) {
       if (drift[i].fresh) {
