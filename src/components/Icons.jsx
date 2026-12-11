@@ -112,3 +112,26 @@ export const Heart = (p) => (
     <path d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9z" />
   </Svg>
 );
+
+export const Share = (p) => (
+  <Svg {...p}>
+    <circle cx="18" cy="5" r="3" />
+    <circle cx="6" cy="12" r="3" />
+    <circle cx="18" cy="19" r="3" />
+    <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
+  </Svg>
+);
+
+// A list with a play mark: keep playing verse after verse
+export const PlayAll = (p) => (
+  <Svg {...p}>
+    <path d="M3 6h12M3 12h8M3 18h8" />
+    <path d="M15 12.5v7l5.5-3.5z" fill="currentColor" />
+  </Svg>
+);
+
+export const Close = (p) => (
+  <Svg {...p}>
+    <path d="M18 6 6 18M6 6l12 12" />
+  </Svg>
+);

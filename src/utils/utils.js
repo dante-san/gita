@@ -17,5 +17,8 @@ export const formatVerseNo = (verseNo, lang) => {
 // Combined verses come as an array: show them with a blank line between.
 export const formatVerse = (verse) => {
   if (!verse) return "";
-  return (Array.isArray(verse) ? verse : [verse]).map((v) => v.trim()).join("\n\n");
+  // A no-break space keeps the end marks (। ॥) on the line they close
+  return (Array.isArray(verse) ? verse : [verse])
+    .map((v) => v.trim().replace(/ +(?=[।॥|])/g, " "))
+    .join("\n\n");
 };

@@ -61,7 +61,7 @@ export const TabBar = ({ lang, tab, onTab }) => {
       onKeyDown={onKeyDown}
       role="tablist"
       aria-label="Verse sections"
-      className="relative flex shrink-0 gap-1 rounded-2xl border border-amber-700/25 bg-amber-100/70 p-1 sm:rounded-full"
+      className="relative flex shrink-0 gap-1 rounded-2xl border lg:hidden border-amber-700/25 bg-amber-100/70 p-1 sm:rounded-full"
     >
       {pill && (
         <span
@@ -112,11 +112,26 @@ const Credit = ({ lang, entry }) => {
   );
 };
 
-// Text for the open tab. Only this box scrolls; the page never does.
+// Small heading over each part; only big screens show it, since they show every part at once
+const SectionTitle = ({ id, t }) => {
+  const Icon = TABS[id].icon;
+  return (
+    <h3 className="mb-2 hidden items-center gap-2 border-b border-amber-700/15 pb-1.5 font-sans text-sm font-bold uppercase tracking-wide text-amber-800 lg:flex">
+      <Icon className="size-4" />
+      {TABS[id].label(t)}
+    </h3>
+  );
+};
+
+// Phones: the open tab's text. Big screens: every part, one under the other, in one scroll,
+// so nothing hides behind a tab. Only this box scrolls; the page never does.
 export const TabPanel = ({ lang, tab, entry, className = "" }) => {
   const t = LANGS[lang];
-  const shown = tab === "ai" ? tabIdsFor(lang)[0] : tab; // on big screens AI has its own column
-  const words = shown === "synonyms" ? parseWords(entry.synonyms) : [];
+  const ids = tabIdsFor(lang).filter((id) => id !== "ai");
+  const shown = tab === "ai" ? ids[0] : tab;
+  // Hidden on phones unless it is the open tab; always shown on big screens
+  const part = (id) => (id === shown ? "" : "hidden lg:block");
+  const words = ids.includes("synonyms") ? parseWords(entry.synonyms) : [];
 
   return (
     <div
@@ -126,10 +141,16 @@ export const TabPanel = ({ lang, tab, entry, className = "" }) => {
       tabIndex={0}
       className={`panel soft-scroll min-h-0 flex-1 overflow-y-auto rounded-2xl px-4 py-3 sm:px-6 sm:py-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 ${className}`}
     >
-      <div key={`${lang}-${entry.chapter}-${entry.verse_no[0]}-${shown}`} className="enter-up font-scripture mx-auto max-w-prose text-rose-950">
-        {shown === "translation" && <p className="t-lead font-medium">{entry.translation}</p>}
+      <div key={`${lang}-${entry.chapter}-${entry.verse_no[0]}-${shown}`} className="enter-up font-scripture mx-auto max-w-prose space-y-0 text-rose-950 lg:space-y-7">
+        {ids.includes("translation") && (
+          <section className={part("translation")}>
+            <SectionTitle id="translation" t={t} />
+            <p className="t-lead font-medium">{entry.translation}</p>
+          </section>
+        )}
 
-        {shown === "synonyms" && (
+        <section className={part("synonyms")}>
+          <SectionTitle id="synonyms" t={t} />
           <dl className="t-read grid gap-x-4 gap-y-1.5 leading-snug sm:grid-cols-[auto_1fr]">
             {words.map(({ word, meaning }, i) => (
               <div key={i} className="contents">
@@ -138,13 +159,14 @@ export const TabPanel = ({ lang, tab, entry, className = "" }) => {
               </div>
             ))}
           </dl>
-        )}
+        </section>
 
-        {shown === "purport" && (
+        <section className={part("purport")}>
+          <SectionTitle id="purport" t={t} />
           <div className="t-read space-y-3">
             {entry.purport.length ? entry.purport.map((para, i) => <p key={i}>{para}</p>) : <p className="italic text-amber-900">{t.noCommentary}</p>}
           </div>
-        )}
+        </section>
 
         <Credit lang={lang} entry={entry} />
       </div>

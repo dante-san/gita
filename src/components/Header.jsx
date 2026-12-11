@@ -101,8 +101,12 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
         <div className="flex min-w-0 flex-1 basis-0 items-end gap-2 lg:flex-none lg:basis-auto lg:mr-auto">
           <TempleScene className="-mb-2.5 h-16 w-14 shrink-0 overflow-visible lg:h-24 lg:w-20 short:h-11 short:w-10" />
           <div className="min-w-0 pb-0.5">
-            <h1 className="font-title truncate text-lg font-bold sm:text-xl leading-tight text-rose-900 lg:text-[1.75rem]">{t.title}</h1>
-            <p className="font-scripture truncate text-xs leading-tight text-amber-900 sm:text-sm short:hidden">
+            {/* Phones get the short name so it is never cut off */}
+            <h1 className="font-title text-lg font-bold leading-tight text-rose-900 sm:truncate sm:text-xl lg:text-[1.75rem]">
+              <span className="sm:hidden">{t.shortTitle}</span>
+              <span className="hidden sm:inline">{t.title}</span>
+            </h1>
+            <p className="font-scripture hidden truncate text-xs leading-tight text-amber-900 sm:block sm:text-sm short:hidden">
               <span className="font-om" aria-hidden="true">
                 ॐ{" "}
               </span>

@@ -9,13 +9,15 @@ Live site: https://dante-san.github.io/gita/
 
 ## How it works
 
-- **One screen, no page scrolling.** The verse sits on top; translation, word meanings and commentary
-  are tabs below it. Only the open tab's text box scrolls. On phones, "Ask AI" is a fourth tab; on big
-  screens it has its own column.
+- **One screen, no page scrolling.** The verse sits on top. On phones, translation, word meanings,
+  commentary and "Ask AI" are tabs below it, and you swipe left or right to change verse. On big
+  screens all the text sits in one scrolling box and the AI has its own column.
 - **Verses** are stored in the app itself (`public/data/<lang>/<chapter>.json`), so the site does not
   call any outside API to show them. No CORS errors, nothing breaks if an outside API goes down.
 - **Audio**: the play button fills up from left to right as the verse is recited. Switching language
-  keeps it playing from the same spot.
+  keeps it playing from the same spot. "Keep playing" (the button right of play) goes on to the next
+  verse by itself, so a whole chapter can be listened to. The share button (left of play) opens the
+  phone's share menu, or copies the verse and link on a computer.
 - **For people who cannot hear the audio**: while the recitation plays, the line being recited lights
   up and a "reciting" sign with moving bars shows beside the button, so nothing is told by sound alone.
   The A− / A+ buttons make all reading text bigger (remembered for next time).
@@ -29,8 +31,11 @@ Live site: https://dante-san.github.io/gita/
   If someone writes that they want to hurt themselves, they get a caring message with the free
   Tele-MANAS helpline (14416) instead.
 - The page address keeps your place, e.g. `#/odia/2/47`, so links can be shared and the back button
-  works. With no verse in the address, the app opens the last verse you read. Left and right arrow
-  keys go to the previous and next verse.
+  works. With no verse in the address, the app opens the last verse you read; a first-time visitor
+  starts at 2.47, with a link to start from 1.1 instead. The first visit also picks the language from
+  the browser's language (Odia if it can't tell). Left and right arrow keys go to the previous and
+  next verse.
+- The AI chat stays when you move to another verse, with a small heading for each verse's questions.
 
 ## Run locally
 

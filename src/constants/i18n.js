@@ -1,6 +1,13 @@
 // UI text for each language. Keep words plain and everyday.
 export const LANGS = {
   odia: {
+    keepPlayingOn: "ଗୋଟିଏ ପରେ ଗୋଟିଏ ଶ୍ଲୋକ ଚାଲିବ",
+    keepPlayingOff: "କେବଳ ଏହି ଶ୍ଲୋକ ଚାଲିବ",
+    shortTitle: "ଭଗବଦ୍‍ ଗୀତା",
+    share: "ସେୟାର୍ କରନ୍ତୁ",
+    linkCopied: "ଲିଙ୍କ୍ କପି ହେଲା",
+    keepPlaying: "ପରେ ପରେ ଶୁଣନ୍ତୁ",
+    startHere: "ପ୍ରଥମ ଶ୍ଲୋକରୁ ଆରମ୍ଭ କରନ୍ତୁ",
     code: "or",
     label: "ଓଡ଼ିଆ",
     digitZero: 0x0b66,
@@ -52,6 +59,13 @@ export const LANGS = {
     noCommentary: "ଏହି ଶ୍ଲୋକର ବ୍ୟାଖ୍ୟା ନାହିଁ।",
   },
   telugu: {
+    keepPlayingOn: "శ్లోకాలు ఒకదాని తర్వాత ఒకటి వినిపిస్తాయి",
+    keepPlayingOff: "ఈ శ్లోకం మాత్రమే వినిపిస్తుంది",
+    shortTitle: "భగవద్గీత",
+    share: "షేర్ చేయండి",
+    linkCopied: "లింక్ కాపీ అయింది",
+    keepPlaying: "వరుసగా వినండి",
+    startHere: "మొదటి శ్లోకం నుండి మొదలుపెట్టండి",
     code: "te",
     label: "తెలుగు",
     digitZero: 0x0c66,
@@ -103,6 +117,13 @@ export const LANGS = {
     noCommentary: "ఈ శ్లోకానికి వ్యాఖ్యానం లేదు.",
   },
   english: {
+    keepPlayingOn: "Verses will play one after another",
+    keepPlayingOff: "Only this verse will play",
+    shortTitle: "Bhagavad Gita",
+    share: "Share",
+    linkCopied: "Link copied",
+    keepPlaying: "Keep playing",
+    startHere: "Start from the first verse",
     code: "en",
     label: "English",
     digitZero: null,

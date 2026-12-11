@@ -3,10 +3,25 @@ import { TOTAL_CHAPTERS, verseCount } from "../constants/gitaData";
 
 const LANG_KEY = "gita-lang";
 
+// First visit: guess from the phone's or browser's language, so nobody lands on a script
+// they cannot read. Indian English (en-IN) keeps the default, since most phones in India
+// are set to it whatever the reader's own language is.
+const browserLang = () => {
+  const list = typeof navigator === "undefined" ? [] : navigator.languages || [navigator.language];
+  for (const tag of list) {
+    const code = String(tag).toLowerCase();
+    if (code.startsWith("or")) return "odia";
+    if (code.startsWith("te")) return "telugu";
+    if (code === "en-in") return DEFAULT_LANG;
+    if (code.startsWith("en") || code.startsWith("hi")) return "english";
+  }
+  return DEFAULT_LANG;
+};
+
 export const savedLang = () => {
   try {
     const lang = localStorage.getItem(LANG_KEY);
-    return LANGS[lang] ? lang : DEFAULT_LANG;
+    return LANGS[lang] ? lang : browserLang();
   } catch {
     return DEFAULT_LANG;
   }
@@ -61,6 +76,20 @@ export const prevPosition = (chapter, verseNo) => {
 // Last verse read, so a returning visitor picks up where they left off.
 const POS_KEY = "gita-last";
 
+// A first-time visitor starts on 2.47, the best known verse, rather than 1.1
+// ("Dhritarashtra said..."), which tells a new reader nothing.
+export const FIRST_VERSE = { chapter: 2, verse: 47 };
+
+const readFirstVisit = () => {
+  try {
+    return !localStorage.getItem(POS_KEY);
+  } catch {
+    return false;
+  }
+};
+// Checked once, before anything is saved
+export const firstVisit = readFirstVisit();
+
 export const savedPosition = () => {
   try {
     const [chapter, verse] = (localStorage.getItem(POS_KEY) || "").split(".").map(Number);
@@ -70,7 +99,7 @@ export const savedPosition = () => {
   } catch {
     // ignore
   }
-  return { chapter: 1, verse: 1 };
+  return FIRST_VERSE;
 };
 
 export const savePosition = (chapter, verse) => {

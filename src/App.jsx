@@ -8,7 +8,10 @@ import { Retry, Spinner } from "./components/Icons";
 import { LANGS } from "./constants/i18n";
 import { TOTAL_CHAPTERS } from "./constants/gitaData";
 import { getVerse, prefetchChapter } from "./utils/api";
-import { navigate, nextPosition, parseHash, prevPosition, saveLang, savedPosition, savePosition } from "./utils/route";
+import { FIRST_VERSE, firstVisit, navigate, nextPosition, parseHash, prevPosition, saveLang, savedPosition, savePosition } from "./utils/route";
+import { shareVerse } from "./utils/share";
+import { useKeepPlaying } from "./utils/useKeepPlaying";
+import { useSwipe } from "./utils/useSwipe";
 import { useTextSize } from "./utils/useTextSize";
 import { visibleTab } from "./utils/tabs";
 
@@ -41,6 +44,9 @@ const App = () => {
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState("translation");
   const shownRef = useRef(null);
+  const [keepPlaying, toggleKeepPlaying] = useKeepPlaying();
+  // The verse to start playing by itself when it appears ("keep playing")
+  const [playFor, setPlayFor] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,6 +79,25 @@ const App = () => {
   const go = (pos) => navigate({ lang, ...pos });
   const prev = entry ? prevPosition(entry.chapter, entry.verse_no) : null;
   const next = entry ? nextPosition(entry.chapter, entry.verse_no) : null;
+
+  // Swipe left / right on phones to turn to the next / previous verse
+  const swipe = useSwipe({ onLeft: next ? () => go(next) : null, onRight: prev ? () => go(prev) : null });
+
+  // When a verse's recitation ends and "keep playing" is on, go on to the next one and play it
+  const onVerseEnded = () => {
+    if (!keepPlaying || !next) return;
+    setPlayFor(`${next.chapter}.${next.verse}`);
+    go(next);
+  };
+  const autoStart = Boolean(entry && playFor && playFor === `${entry.chapter}.${entry.verse_no[0]}`);
+
+  const onKeepPlaying = () => {
+    const on = toggleKeepPlaying();
+    toast(on ? t.keepPlayingOn : t.keepPlayingOff, { id: "keep-playing", duration: 2500 });
+  };
+
+  // A first-time visitor lands on 2.47; offer the start of the book too
+  const showStartHere = firstVisit && chapter === FIRST_VERSE.chapter && verse === FIRST_VERSE.verse;
 
   // Left / right arrow keys move between verses (but not while typing)
   useEffect(() => {
@@ -157,7 +182,7 @@ const App = () => {
           ) : (
             <div className="mx-auto flex h-full min-h-0 max-w-[96rem] flex-col gap-2 sm:gap-3 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-5">
               {/* Reading column */}
-              <div className={`flex min-h-0 flex-col gap-2 sm:gap-3 ${aiOpen ? "shrink-0 lg:shrink" : "flex-1"}`}>
+              <div {...swipe} className={`flex min-h-0 flex-col gap-2 sm:gap-3 ${aiOpen ? "shrink-0 lg:shrink" : "flex-1"}`}>
                 <VerseCard
                   key={`${entry.chapter}-${entry.verse_no[0]}`}
                   lang={lang}
@@ -166,6 +191,13 @@ const App = () => {
                   enter={result.enter}
                   onPrevious={prev ? () => go(prev) : null}
                   onNext={next ? () => go(next) : null}
+                  autoStart={autoStart}
+                  onAutoStarted={() => setPlayFor(null)}
+                  onEnded={onVerseEnded}
+                  keepPlaying={keepPlaying}
+                  onKeepPlaying={onKeepPlaying}
+                  onShare={() => shareVerse(lang, entry)}
+                  onStartHere={showStartHere ? () => go({ chapter: 1, verse: 1 }) : null}
                 />
                 <TabBar lang={lang} tab={shownTab} onTab={setTab} />
                 <TabPanel lang={lang} tab={shownTab} entry={entry} className={aiOpen ? "hidden lg:block" : ""} />
@@ -173,7 +205,7 @@ const App = () => {
 
               {/* AI column: its own tab on phones, always visible on big screens */}
               <AskAi
-                key={`${lang}/${entry.chapter}/${entry.verse_no[0]}`}
+                key={lang}
                 lang={lang}
                 entry={entry}
                 className={`${aiOpen ? "flex flex-1" : "hidden"} lg:flex`}

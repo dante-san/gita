@@ -3,7 +3,7 @@ import { LANGS } from "../constants/i18n";
 import { verseCount } from "../constants/gitaData";
 import { formatVerse, formatVerseNo, toNativeDigits } from "../utils/utils";
 import { useVerseAudio } from "../utils/useVerseAudio";
-import { ChevronLeft, ChevronRight, Pause, Play, Spinner } from "./Icons";
+import { ChevronLeft, ChevronRight, Pause, Play, PlayAll, Share, Spinner } from "./Icons";
 
 const navBtn =
   "group inline-flex h-11 shrink-0 items-center justify-center gap-1 rounded-full border border-rose-800/25 bg-white/80 px-2.5 text-rose-800 shadow-sm cursor-pointer " +
@@ -107,7 +107,7 @@ const AudioControl = ({ audio, t, lang, compact = false }) => {
 // Shown while the recitation plays, so the sound can also be seen (helps people who cannot hear it).
 const RecitingBadge = ({ t, playing }) => (
   <p
-    className={`hidden items-center gap-2 rounded-full sm:inline-flex bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900 transition-opacity duration-300 ${
+    className={`hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-full sm:inline-flex lg:hidden xl:inline-flex bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-900 transition-opacity duration-300 ${
       playing ? "opacity-100" : "opacity-0"
     }`}
     aria-hidden={!playing}
@@ -177,10 +177,28 @@ const VerseText = ({ entry, audio, t }) => {
   );
 };
 
+const sideBtn =
+  "inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-semibold cursor-pointer " +
+  "transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 focus-visible:ring-offset-1";
+
 // App keys this by verse (not language), so the audio keeps going when the language changes.
-const VerseCard = ({ lang, entry, loading, onPrevious, onNext, enter = "" }) => {
+const VerseCard = ({
+  lang,
+  entry,
+  loading,
+  onPrevious,
+  onNext,
+  enter = "",
+  autoStart = false,
+  onAutoStarted,
+  onEnded,
+  keepPlaying = false,
+  onKeepPlaying,
+  onShare,
+  onStartHere,
+}) => {
   const t = LANGS[lang];
-  const audio = useVerseAudio(entry.audio_link);
+  const audio = useVerseAudio(entry.audio_link, { autoStart, onAutoStarted, onEnded });
   const total = verseCount(entry.chapter);
   const last = entry.verse_no[entry.verse_no.length - 1];
   const showVerse = t.hasVerseText && entry.verse.length > 0;
@@ -204,6 +222,14 @@ const VerseCard = ({ lang, entry, loading, onPrevious, onNext, enter = "" }) => 
           <h2 className="font-crimson text-lg font-bold text-rose-800 sm:text-xl">
             {t.chapter} {formatVerseNo(entry.chapter, lang)} <span className="text-amber-600">·</span> {t.verse} {formatVerseNo(entry.verse_no, lang)}
           </h2>
+          {onStartHere && (
+            <button
+              onClick={onStartHere}
+              className="text-sm font-semibold text-rose-700 underline decoration-rose-700/40 underline-offset-2 cursor-pointer hover:text-rose-900"
+            >
+              {t.startHere}
+            </button>
+          )}
         </div>
         {/* On short screens the play button moves up here to save space */}
         {entry.audio_link && (
@@ -235,11 +261,29 @@ const VerseCard = ({ lang, entry, loading, onPrevious, onNext, enter = "" }) => 
         )}
       </div>
 
-      {/* Button in the middle; the "reciting" sign sits to its right without pushing it off centre */}
-      <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-3 pb-2.5 pt-1 short:hidden">
-        <span />
+      {/* Play button in the middle: share to its left, "keep playing" and the "reciting" sign to its right */}
+      <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-2.5 pt-1 sm:gap-3 short:hidden">
+        <span className="flex min-w-0 items-center justify-end gap-3">
+          {entry.audio_link && <RecitingBadge t={t} playing={playing} />}
+          <button onClick={onShare} aria-label={t.share} title={t.share} className={`${sideBtn} border-amber-700/30 bg-white/80 text-rose-800 hover:bg-amber-100`}>
+            <Share className="size-4" />
+          </button>
+        </span>
         {entry.audio_link && <AudioControl audio={audio} t={t} lang={lang} />}
-        <span className="min-w-0">{entry.audio_link && <RecitingBadge t={t} playing={playing} />}</span>
+        <span className="flex min-w-0 items-center gap-3">
+          {entry.audio_link && (
+            <button
+              onClick={onKeepPlaying}
+              aria-pressed={keepPlaying}
+              aria-label={t.keepPlaying}
+              title={t.keepPlaying}
+              className={`${sideBtn} ${keepPlaying ? "border-rose-700 bg-rose-700 text-white hover:bg-rose-800" : "border-amber-700/30 bg-white/80 text-rose-800 hover:bg-amber-100"}`}
+            >
+              <PlayAll className="size-4" />
+              <span className="hidden whitespace-nowrap md:inline lg:hidden xl:inline">{t.keepPlaying}</span>
+            </button>
+          )}
+        </span>
       </div>
 
       {/* How far through the chapter */}
