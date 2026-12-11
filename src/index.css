@@ -219,15 +219,6 @@ html:lang(en) body {
     opacity: 0;
   }
 }
-/* The title is written straight on the sky, with a soft glow of the sky's colour so it reads over
-   the trees and clouds */
-.sky-title h1,
-.sky-title p {
-  text-shadow:
-    0 0 4px color-mix(in srgb, var(--sky-1) 95%, transparent),
-    0 0 10px color-mix(in srgb, var(--sky-2) 90%, transparent),
-    0 0 22px color-mix(in srgb, var(--sky-2) 70%, transparent);
-}
 /* The toolbar under the scene: warm paper in the mood's colour */
 .toolbar {
   background: color-mix(in srgb, var(--sky-1) 26%, #fffaf0);

@@ -223,24 +223,32 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize, small = 
           >
             {flat && <TempleScene className="block size-full overflow-visible" />}
           </span>
-          <div className="sky-title ml-4 min-w-0 self-center sm:ml-8 lg:ml-14">
-            {/* Phones get the short name so it is never cut off */}
-            <h1 className="font-title sky-ink truncate text-xl font-bold leading-tight lg:text-[1.75rem]">
-              <span className="sm:hidden">{t.shortTitle}</span>
-              <span className="hidden sm:inline">{t.title}</span>
-            </h1>
-            <p className={`font-scripture sky-ink-soft truncate text-xs leading-tight sm:text-sm short:hidden ${small ? "hidden lg:block" : ""}`}>
-              <span className="font-om" aria-hidden="true">
-                ॐ{" "}
-              </span>
-              {t.shanti.replace(/^\S+\s/, "")}
-            </p>
-          </div>
         </div>
       </div>
 
-      <div className="toolbar flex items-center gap-1 px-2 py-1.5 sm:gap-2 sm:px-3 lg:px-6">
-        <VersePicker lang={lang} chapter={chapter} verse={verse} onPick={onPick} className="min-w-0 flex-1 sm:max-w-[40rem]" />
+      {/* The toolbar: the title, the chapter and verse picker, and the buttons. On phones and tablets the
+          picker takes its own row under the title */}
+      <div className="toolbar flex flex-wrap items-center gap-x-2 gap-y-1.5 px-2 py-1.5 sm:px-3 lg:flex-nowrap lg:gap-5 lg:px-6">
+        <div className="min-w-0 flex-1 pl-1 lg:flex-none">
+          {/* Phones get the short name so it is never cut off */}
+          <h1 className="font-title sky-ink truncate text-lg font-bold leading-tight lg:text-[1.4rem]">
+            <span className="sm:hidden">{t.shortTitle}</span>
+            <span className="hidden sm:inline">{t.title}</span>
+          </h1>
+          <p className="font-scripture sky-ink-soft truncate text-[0.7rem] leading-tight sm:text-xs short:hidden">
+            <span className="font-om" aria-hidden="true">
+              ॐ{" "}
+            </span>
+            {t.shanti.replace(/^\S+\s/, "")}
+          </p>
+        </div>
+        <VersePicker
+          lang={lang}
+          chapter={chapter}
+          verse={verse}
+          onPick={onPick}
+          className="order-last w-full min-w-0 lg:order-none lg:w-auto lg:max-w-[40rem] lg:flex-1"
+        />
         <span className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
           <FindButton t={t} onOpen={() => setFinding(true)} />
           <ReadButton t={t} onOpen={openRead} />
