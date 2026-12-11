@@ -4,6 +4,14 @@ import { createVrindavan } from "../three/vrindavan";
 // The 3D Vrindavan behind the header. Loaded only after the page is up, and only on devices
 // that can draw it comfortably (see canShow3D in Header). If 3D fails to start, calls onFail
 // so the header shows the drawn temple instead.
+// Phones and older computers get the lighter version of the scene
+const liteDevice = () => {
+  const touch = window.matchMedia?.("(pointer: coarse)").matches;
+  const cores = navigator.hardwareConcurrency || 4;
+  const memory = navigator.deviceMemory || 8;
+  return touch || cores <= 4 || memory <= 4;
+};
+
 const Vrindavan = ({ templeRef, onFail }) => {
   const canvasRef = useRef(null);
   const failRef = useRef(onFail);
@@ -18,7 +26,9 @@ const Vrindavan = ({ templeRef, onFail }) => {
 
     let world;
     try {
-      world = createVrindavan(canvas, { animate: true });
+      // ?scene=keep (for testing): full scene, no speed check
+      const keep = new URLSearchParams(window.location.search).get("scene") === "keep";
+      world = createVrindavan(canvas, { animate: true, lite: !keep && liteDevice(), onSlow: keep ? undefined : () => failRef.current?.() });
     } catch (err) {
       console.warn("3D scene not available", err);
       failRef.current?.();
@@ -42,6 +52,10 @@ const Vrindavan = ({ templeRef, onFail }) => {
       world.setSun(e.clientX / window.innerWidth, 1 - e.clientY / window.innerHeight);
     };
     window.addEventListener("pointermove", onMove, { passive: true });
+    // full speed again when someone is using the page (it slows down when left alone)
+    const poke = () => world.poke();
+    const busy = ["pointerdown", "keydown", "wheel", "touchstart", "scroll"];
+    busy.forEach((ev) => window.addEventListener(ev, poke, { passive: true, capture: true }));
 
     // Follow the verse's mood; the CSS colours fade over about a second, so follow them a few times
     let fade;
@@ -66,6 +80,7 @@ const Vrindavan = ({ templeRef, onFail }) => {
       io.disconnect();
       clearInterval(fade);
       window.removeEventListener("pointermove", onMove);
+      busy.forEach((ev) => window.removeEventListener(ev, poke, { capture: true }));
       world.dispose();
     };
   }, [templeRef]);

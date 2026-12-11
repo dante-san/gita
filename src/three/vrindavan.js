@@ -671,9 +671,12 @@ const RANGES = [
   { z: -8, foot: 0.0, top: 0.6, step: 0.36, seed: 7.7, peaks: 0.15, color: "#5f8a6c", haze: 0.04 },
 ];
 
-export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}) {
-  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+// lite: phones and older devices – 30 frames a second, no edge smoothing, normal pixel sharpness,
+// smaller shadows, less grass and fewer leaves. onSlow: called if even that is too much, so the
+// header can show the drawn temple instead.
+export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite = false, onSlow } = {}) {
+  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: !lite, powerPreference: "low-power" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.5));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
   renderer.outputColorSpace = SRGBColorSpace;
@@ -686,7 +689,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
   scene.add(hemi);
   const sunLight = new DirectionalLight("#fff4d6", 2.4);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(1024, 1024);
+  sunLight.shadow.mapSize.set(lite ? 512 : 1024, lite ? 512 : 1024);
   sunLight.shadow.bias = -0.0008;
   sunLight.shadow.normalBias = 0.02;
   scene.add(sunLight, sunLight.target);
@@ -887,15 +890,15 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
 
     // clouds: fewer on narrow screens, smaller too
     const cloudScale = Math.min(1, Math.max(0.5, viewW / 24));
-    const cloudCount = Math.min(clouds.length, Math.max(3, Math.round(aspect * 0.8)));
+    const cloudCount = Math.min(clouds.length, Math.max(3, Math.round(aspect * (lite ? 0.5 : 0.8))));
     clouds.forEach((c, i) => {
       c.sprite.visible = i < cloudCount;
       c.sprite.scale.set(c.size * cloudScale, c.size * cloudScale * 0.44, 1);
       if (!c.x) c.x = -viewW / 2 - 2 + c.start * (viewW + 4);
     });
 
-    falling.count = Math.min(FALLING, Math.max(8, Math.round(aspect * 2.6)));
-    grass.count = Math.min(GRASS, Math.max(60, Math.round(aspect * 30)));
+    falling.count = Math.min(FALLING, Math.max(6, Math.round(aspect * (lite ? 1.3 : 2.6))));
+    grass.count = Math.min(GRASS, Math.max(40, Math.round(aspect * (lite ? 15 : 30))));
     tufts.forEach((g) => (g.x = xAt(g.f)));
     sway(0);
 
@@ -1019,14 +1022,51 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
     });
   };
 
+  // Frame rate: 60 (30 in lite mode), and only 12 once nobody has touched the page for a while,
+  // to save battery. A short check after start-up steps down if the device can't keep up.
+  let fps = lite ? 30 : 60;
+  let lastPoke = performance.now();
+  const IDLE_AFTER = 45000;
+  const check = { frames: 0, total: 0, from: performance.now() + 1500 };
+  const goLite = () => {
+    lite = true;
+    fps = 30;
+    renderer.setPixelRatio(1);
+    renderer.setSize(width, height, false);
+    layout();
+  };
+  const watch = (now, gap) => {
+    if (!check || now < check.from || gap > 250) return; // skip start-up and tab switches
+    check.frames += 1;
+    check.total += gap;
+    if (check.frames < 60) return;
+    const avg = check.total / check.frames;
+    const target = 1000 / fps;
+    check.frames = 0;
+    check.total = 0;
+    if (avg < target * 1.6) {
+      check.from = Infinity; // fine: stop checking
+    } else if (!lite) {
+      goLite();
+      check.from = now + 1000;
+    } else {
+      check.from = Infinity;
+      onSlow?.();
+    }
+  };
+
   const frame = (now) => {
     frameId = requestAnimationFrame(frame);
     if (!visible || document.hidden) {
       last = now;
       return;
     }
-    const dt = Math.min(0.1, (now - last) / 1000);
+    const want = now - lastPoke > IDLE_AFTER ? 12 : fps;
+    if (now - last < 1000 / want - 2) return;
+    const gap = now - last;
+    const dt = Math.min(0.1, gap / 1000);
     last = now;
+    if (want === fps) watch(now, gap);
     const t = (now - start) / 1000;
     lookNow.x += (lookWanted.x - lookNow.x) * 0.03;
     lookNow.y += (lookWanted.y - lookNow.y) * 0.03;
@@ -1105,6 +1145,8 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
   return {
     resize,
     setVisible: (v) => (visible = v),
+    // someone touched, scrolled or typed: back to the full frame rate
+    poke: () => (lastPoke = performance.now()),
     setTempleAt: (f) => {
       templeFrac = f;
       layout();
