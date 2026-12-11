@@ -134,12 +134,12 @@ const AskAi = ({ lang, entry, className = "" }) => {
             {turns.map((turn, i) => (
             <div key={i} className="enter-up space-y-2">
               {mixed && turn.verse !== turns[i - 1]?.verse && <VerseHeading text={turn.label} />}
-              <div className="font-scripture ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-rose-700 px-3 py-2 text-base text-white shadow-sm">
+              <div className="font-chat ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-rose-700 px-3 py-2 text-base text-white shadow-sm">
                 <span className="sr-only">{t.you}: </span>
                 {turn.q}
               </div>
               {turn.status === "care" ? (
-                <div className="font-scripture flex w-fit max-w-[95%] items-start gap-2 rounded-2xl rounded-bl-md border border-rose-300 bg-rose-50 px-3 py-2 text-base text-rose-950">
+                <div className="font-chat flex w-fit max-w-[95%] items-start gap-2 rounded-2xl rounded-bl-md border border-rose-300 bg-rose-50 px-3 py-2 text-base text-rose-950">
                   <Heart className="mt-0.5 size-5 shrink-0 text-rose-600" />
                   <p>
                     {t.care}{" "}
@@ -149,12 +149,12 @@ const AskAi = ({ lang, entry, className = "" }) => {
                   </p>
                 </div>
               ) : turn.status === "off" ? (
-                <div className="font-scripture flex w-fit max-w-[95%] items-start gap-2 rounded-2xl rounded-bl-md border border-amber-500/50 bg-amber-50 px-3 py-2 text-base text-amber-950">
+                <div className="font-chat flex w-fit max-w-[95%] items-start gap-2 rounded-2xl rounded-bl-md border border-amber-500/50 bg-amber-50 px-3 py-2 text-base text-amber-950">
                   <Info className="mt-0.5 size-5 shrink-0 text-amber-600" />
                   <p>{t.offTopic}</p>
                 </div>
               ) : (
-                <div className="font-scripture t-read w-fit max-w-[95%] rounded-2xl rounded-bl-md border border-amber-700/15 bg-orange-50 px-3 py-2 text-rose-950">
+                <div className="font-chat t-read w-fit max-w-[95%] rounded-2xl rounded-bl-md border border-amber-700/15 bg-orange-50 px-3 py-2 text-rose-950">
                   <span className="sr-only">{t.answer}: </span>
                   {turn.status === "error" ? (
                     <div className="flex flex-wrap items-center gap-2 text-rose-800">
@@ -189,7 +189,7 @@ const AskAi = ({ lang, entry, className = "" }) => {
                   <button
                     key={s}
                     onClick={() => ask(s)}
-                    className="font-scripture flex w-full min-h-11 items-center gap-2 rounded-xl border border-amber-600/35 bg-orange-50/70 px-3 py-2 text-left text-base text-rose-950 cursor-pointer transition-[background-color,border-color,transform] duration-200 hover:-translate-y-px hover:border-amber-600/70 hover:bg-amber-100 motion-reduce:hover:translate-y-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-700"
+                    className="font-chat flex w-full min-h-11 items-center gap-2 rounded-xl border border-amber-600/35 bg-orange-50/70 px-3 py-2 text-left text-base text-rose-950 cursor-pointer transition-[background-color,border-color,transform] duration-200 hover:-translate-y-px hover:border-amber-600/70 hover:bg-amber-100 motion-reduce:hover:translate-y-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-700"
                   >
                     <Sparkles className="size-4 shrink-0 text-amber-600" />
                     {s}
@@ -226,7 +226,7 @@ const AskAi = ({ lang, entry, className = "" }) => {
           }}
           disabled={!enabled}
           placeholder={t.askPlaceholder}
-          className="font-scripture max-h-24 min-h-11 flex-1 resize-none rounded-xl border border-amber-700/35 bg-white px-3 py-2 text-base text-rose-950 placeholder:text-amber-800/70 transition-colors focus:outline-none focus-visible:border-rose-700 focus-visible:ring-2 focus-visible:ring-rose-700/30 disabled:opacity-50 [field-sizing:content]"
+          className="font-chat max-h-24 min-h-11 flex-1 resize-none rounded-xl border border-amber-700/35 bg-white px-3 py-2 text-base text-rose-950 placeholder:text-amber-800/70 transition-colors focus:outline-none focus-visible:border-rose-700 focus-visible:ring-2 focus-visible:ring-rose-700/30 disabled:opacity-50 [field-sizing:content]"
         />
         <button
           type="submit"

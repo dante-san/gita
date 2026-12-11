@@ -56,7 +56,7 @@ const staticArticle = (lang, entry, ch) => {
 // Plain look for that page; the app's own styles take over once it loads
 const STATIC_STYLE = `<style>
 .pre{box-sizing:border-box;height:100dvh;overflow:auto;max-width:48rem;margin:0 auto;padding:1.5rem 1.25rem 3rem;
-font-family:"Noto Sans Oriya","Noto Sans Telugu","Noto Serif",serif;color:#5b1a0e;line-height:1.7}
+font-family:"Noto Sans Oriya","Noto Sans Telugu","Literata Variable",Georgia,serif;color:#5b1a0e;line-height:1.7}
 .pre h1{font-size:1.5rem;margin:.25rem 0;color:#9f1239}.pre h2{font-size:1rem;margin:1.5rem 0 .25rem;color:#92400e}
 .pre-site{margin:0;font-weight:700;color:#92400e}.pre-chapter{margin:0;color:#b45309}
 .pre-verse{font-size:1.2rem;font-weight:600;text-align:center;color:#881337;margin:1.25rem 0}.pre-lead{font-size:1.1rem}

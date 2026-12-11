@@ -151,11 +151,11 @@ export const TabPanel = ({ lang, tab, entry, className = "" }) => {
 
         <section className={part("synonyms")}>
           <SectionTitle id="synonyms" t={t} />
-          <dl className="t-read grid gap-x-4 gap-y-1.5 leading-snug sm:grid-cols-[auto_1fr]">
+          <dl className="t-read grid grid-cols-[minmax(0,42%)_1fr] gap-x-4 gap-y-2 leading-snug sm:grid-cols-[auto_1fr]">
             {words.map(({ word, meaning }, i) => (
               <div key={i} className="contents">
-                <dt className="font-semibold text-rose-800">{word}</dt>
-                <dd className="mb-1.5 sm:mb-0">{meaning}</dd>
+                <dt className="word-term min-w-0 break-words font-semibold text-rose-800">{word}</dt>
+                <dd className="min-w-0">{meaning}</dd>
               </div>
             ))}
           </dl>

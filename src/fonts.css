@@ -4,9 +4,11 @@
 @import "@fontsource/crimson-pro/400.css";
 @import "@fontsource/crimson-pro/600.css";
 @import "@fontsource/crimson-pro/700.css";
-@import "@fontsource/noto-serif/400.css";
-@import "@fontsource/noto-serif/500.css";
-@import "@fontsource/noto-serif/600.css";
+/* English reading text: Literata, made for long reading on screens (one file covers all weights) */
+@import "@fontsource-variable/literata/opsz.css";
+@import "@fontsource-variable/literata/opsz-italic.css";
+/* English buttons, tabs, suggestions and chat: Figtree, a clear and friendly sans-serif */
+@import "@fontsource-variable/figtree/index.css";
 @import "@fontsource/noto-sans-oriya/400.css";
 @import "@fontsource/noto-sans-oriya/500.css";
 @import "@fontsource/noto-sans-oriya/600.css";

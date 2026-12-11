@@ -19,6 +19,13 @@ export const formatVerse = (verse) => {
   if (!verse) return "";
   // A no-break space keeps the end marks (। ॥) on the line they close
   return (Array.isArray(verse) ? verse : [verse])
-    .map((v) => v.trim().replace(/ +(?=[।॥|])/g, " "))
+    .map((v) =>
+      v
+        .trim()
+        .replace(/ +(?=[।॥|])/g, " ")
+        // and the verse number glued to the marks around it (।।୧।।), so it never breaks apart
+        .replace(/([।॥|])(?=[0-9୦-୯౦-౯])/g, "$1⁠")
+        .replace(/([0-9୦-୯౦-౯])(?=[।॥|])/g, "$1⁠"),
+    )
     .join("\n\n");
 };

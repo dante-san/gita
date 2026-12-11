@@ -52,8 +52,38 @@ body {
 .font-scripture {
   font-family: "Noto Sans Oriya", "Noto Sans Telugu", "Noto Serif", sans-serif;
 }
+/* English: a book face for reading, a clean sans-serif for everything you tap */
+html:lang(en) body {
+  font-family: "Figtree Variable", system-ui, sans-serif;
+}
 :lang(en) .font-scripture {
-  font-family: "Noto Serif", Georgia, serif;
+  font-family: "Literata Variable", Georgia, serif;
+  font-optical-sizing: auto;
+  letter-spacing: 0.003em;
+}
+/* Chat and suggestions: the script fonts for Odia and Telugu, the sans-serif for English */
+.font-chat {
+  font-family: "Noto Sans Oriya", "Noto Sans Telugu", system-ui, sans-serif;
+}
+:lang(en) .font-chat {
+  font-family: "Figtree Variable", system-ui, sans-serif;
+}
+/* Even line endings and no lonely last words in reading text */
+.font-scripture,
+.font-chat {
+  text-wrap: pretty;
+}
+/* Latin letters need less room between lines than Odia and Telugu */
+:lang(en) .t-lead {
+  line-height: 1.6;
+}
+:lang(en) .t-read {
+  line-height: 1.7;
+}
+/* Sanskrit words in the English word meanings are written in italics, as in books */
+:lang(en) .word-term {
+  font-style: italic;
+  font-weight: 600;
 }
 /* Site title: rounder, bolder face so it stands apart from the reading text */
 .font-title {

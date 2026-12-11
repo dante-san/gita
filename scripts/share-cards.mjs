@@ -16,10 +16,10 @@ const wanted = process.argv.slice(2);
 const langs = Object.keys(LANGS).filter((l) => !wanted.length || wanted.includes(l));
 
 const PAGE = `<!doctype html><html><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=Noto+Serif:wght@500&family=Noto+Sans+Oriya:wght@500;700&family=Noto+Sans+Telugu:wght@500;700&family=Baloo+Bhaina+2:wght@700&family=Baloo+Tammudu+2:wght@700&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=Literata:wght@500&family=Noto+Sans+Oriya:wght@500;700&family=Noto+Sans+Telugu:wght@500;700&family=Baloo+Bhaina+2:wght@700&family=Baloo+Tammudu+2:wght@700&display=block" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}
-body{width:1200px;height:630px;overflow:hidden;font-family:"Noto Serif","Noto Sans Oriya","Noto Sans Telugu",serif}
+body{width:1200px;height:630px;overflow:hidden;font-family:"Literata","Noto Sans Oriya","Noto Sans Telugu",serif}
 .card{position:relative;width:1200px;height:630px;display:flex;background:linear-gradient(160deg,var(--s1),var(--s2) 55%,var(--s3))}
 .sun{position:absolute;left:-120px;top:-140px;width:520px;height:520px;border-radius:50%;
  background:radial-gradient(circle,var(--sun1) 0%,var(--sun2) 32%,transparent 70%)}
