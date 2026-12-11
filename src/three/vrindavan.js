@@ -18,6 +18,7 @@ import {
   BufferGeometry,
   CanvasTexture,
   CapsuleGeometry,
+  CircleGeometry,
   Color,
   ConeGeometry,
   CylinderGeometry,
@@ -405,6 +406,463 @@ function makeTree(scale, seed) {
   tree.scale.setScalar(scale);
   return { tree, crown };
 }
+
+// --- More kinds of tree for the meadow: each gives { tree, crown }; the crown sways in the wind ---
+// A long leaf or frond as one bent strip along +x: it rises from its base, arches over and droops
+// (rise, droop); its half width at t (0 base … 1 tip) comes from w; comb (0–1) cuts its edges into
+// leaflets. The edges hang a little below the midrib, as real leaves do.
+function archedLeaf(len, rise, droop, w, comb = 0, steps = 12) {
+  const pos = [];
+  const index = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = len * t;
+    const y = rise * Math.sin(Math.PI * t * 0.7) - droop * t * t;
+    const hw = w(t) * (comb && i % 2 ? 1 - comb : 1);
+    pos.push(x, y, 0, x, y - hw * 0.35, hw, x, y - hw * 0.35, -hw);
+    if (i) {
+      const a = (i - 1) * 3;
+      const b = i * 3;
+      index.push(a, b, a + 1, a + 1, b, b + 1, a, a + 2, b, b, a + 2, b + 2);
+    }
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new Float32BufferAttribute(pos, 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
+}
+const FROND = archedLeaf(0.62, 0.14, 0.42, (t) => 0.11 * Math.sin(Math.PI * Math.min(1, 0.15 + t)), 0.6, 16);
+const DEAD_FROND = archedLeaf(0.5, 0.02, 0.45, (t) => 0.08 * Math.sin(Math.PI * Math.min(1, 0.15 + t)), 0.6, 12);
+const BANANA_LEAF = archedLeaf(0.5, 0.2, 0.22, (t) => 0.14 * Math.pow(Math.sin(Math.PI * t), 0.6), 0, 10);
+const TORN_LEAF = archedLeaf(0.46, 0.16, 0.26, (t) => 0.13 * Math.pow(Math.sin(Math.PI * t), 0.6), 0.35, 10);
+
+// A coconut palm: a tall slim ringed trunk curving up, a crown of long arching feathery fronds,
+// a couple of old brown ones hanging, and a bunch of coconuts
+function makePalm(scale, seed) {
+  const tree = new Group();
+  const barkA = mat("#8a6a45");
+  const barkB = mat("#73573a");
+  const lean = 0.035 + (seed % 4) * 0.025;
+  const side = seed % 2 ? 1 : -1;
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i < 10; i++) {
+    const a = lean * i * side;
+    const r = 0.045 - i * 0.0017;
+    const seg = shadowy(new Mesh(new CylinderGeometry(r * 0.92, i ? r : r * 1.35, 0.17, 7), i % 2 ? barkA : barkB));
+    seg.position.set(x + Math.sin(a) * 0.085, y + Math.cos(a) * 0.085, 0);
+    seg.rotation.z = -a;
+    x += Math.sin(a) * 0.17;
+    y += Math.cos(a) * 0.17;
+    tree.add(seg);
+  }
+  const crown = new Group();
+  crown.position.set(x, y, 0);
+  const greens = [mat("#3f8a3a", { side: DoubleSide }), mat("#4f9a42", { side: DoubleSide })];
+  for (let i = 0; i < 11; i++) {
+    const frond = shadowy(new Mesh(FROND, greens[i % 2]));
+    frond.rotation.set(0, (i / 11) * Math.PI * 2 + seed, 0.35 - (i % 3) * 0.18, "YZX");
+    crown.add(frond);
+  }
+  const dead = mat("#9a7b45", { side: DoubleSide });
+  for (let i = 0; i < 2; i++) {
+    const frond = new Mesh(DEAD_FROND, dead);
+    frond.rotation.set(0, seed * 1.3 + i * 2.6, -0.5, "YZX");
+    frond.position.y = -0.04;
+    crown.add(frond);
+  }
+  for (let i = 0; i < 5; i++) {
+    const nut = new Mesh(new SphereGeometry(0.038, 7, 5), mat(i % 2 ? "#6b4a2a" : "#6f7a2c"));
+    nut.position.set(Math.cos(i * 1.3 + seed) * 0.05, -0.06 - (i % 2) * 0.03, Math.sin(i * 1.3 + seed) * 0.05);
+    crown.add(nut);
+  }
+  tree.add(crown);
+  tree.scale.setScalar(scale);
+  return { tree, crown };
+}
+
+// A tall slim ashoka (the mast tree): a column of drooping dark green tiers
+function makeAshoka(scale, seed) {
+  const tree = new Group();
+  const trunk = shadowy(new Mesh(new CylinderGeometry(0.025, 0.04, 0.3, 5), mat("#5a3d24")));
+  trunk.position.y = 0.15;
+  tree.add(trunk);
+  const crown = new Group();
+  for (let i = 0; i < 6; i++) {
+    const tier = shadowy(new Mesh(new ConeGeometry(0.2 - i * 0.022, 0.32, 7), mat(i % 2 ? "#2c5f30" : "#356b36")));
+    tier.position.y = 0.32 + i * 0.19;
+    tier.rotation.y = seed + i;
+    crown.add(tier);
+  }
+  tree.add(crown);
+  tree.scale.setScalar(scale);
+  return { tree, crown };
+}
+
+// A big old mango tree: a thick trunk and a broad, dark, rounded crown
+function makeMango(scale, seed) {
+  const tree = new Group();
+  const trunk = shadowy(new Mesh(new CylinderGeometry(0.07, 0.11, 0.55, 6), mat("#5b3a22")));
+  trunk.position.y = 0.27;
+  tree.add(trunk);
+  const crown = new Group();
+  const greens = ["#2f6b34", "#3a7a3a", "#285f2e"];
+  [
+    [0, 0.85, 0, 0.42],
+    [0.38, 0.72, 0.08, 0.34],
+    [-0.38, 0.74, -0.06, 0.35],
+    [0.18, 1.05, -0.1, 0.32],
+    [-0.16, 1.02, 0.12, 0.3],
+    [0, 0.7, 0.28, 0.3],
+  ].forEach(([x, y, z, r], i) => {
+    const leaf = shadowy(new Mesh(new IcosahedronGeometry(r, 0), mat(greens[(i + seed) % greens.length])));
+    leaf.position.set(x, y, z);
+    leaf.scale.y = 0.8;
+    leaf.rotation.set(seed, i, 0);
+    crown.add(leaf);
+  });
+  tree.add(crown);
+  tree.scale.setScalar(scale);
+  return { tree, crown };
+}
+
+// A small round bush, some with pink flowers
+function makeBush(scale, seed) {
+  const tree = new Group();
+  const crown = new Group();
+  [
+    [0, 0.16, 0, 0.18],
+    [0.15, 0.11, 0.04, 0.13],
+    [-0.14, 0.12, -0.03, 0.14],
+  ].forEach(([x, y, z, r], i) => {
+    const leaf = shadowy(new Mesh(new IcosahedronGeometry(r, 0), mat(LEAF_GREENS[(i + seed) % LEAF_GREENS.length])));
+    leaf.position.set(x, y, z);
+    leaf.rotation.set(seed, i, 0);
+    crown.add(leaf);
+  });
+  if (seed % 2) {
+    for (let i = 0; i < 6; i++) {
+      const bloom = new Mesh(new SphereGeometry(0.03, 5, 4), mat("#e0559a"));
+      const a = i * 1.1 + seed;
+      bloom.position.set(Math.cos(a) * 0.16, 0.14 + (i % 3) * 0.06, Math.sin(a) * 0.1 + 0.08);
+      crown.add(bloom);
+    }
+  }
+  tree.add(crown);
+  tree.scale.setScalar(scale);
+  return { tree, crown };
+}
+
+// A clump of banana plants: soft green stems, big paddle leaves arching out (one or two torn or
+// yellowing), and on the biggest a hanging bunch of green bananas with its purple flower
+function makeBanana(scale, seed) {
+  const tree = new Group();
+  const crown = new Group(); // the whole clump sways a little, from the ground
+  const stemMat = mat("#8a9a3e");
+  const leafMats = [mat("#7cb342", { side: DoubleSide }), mat("#8bc34a", { side: DoubleSide }), mat("#b5b348", { side: DoubleSide })];
+  const plants = [
+    [0, 0, 1],
+    [0.16, 0.08, 0.72],
+    [-0.12, -0.1, 0.6],
+  ].slice(0, 2 + (seed % 2));
+  plants.forEach(([px, pz, size], k) => {
+    const plant = new Group();
+    plant.position.set(px, 0, pz);
+    plant.scale.setScalar(size);
+    plant.rotation.y = seed + k * 2;
+    const stem = shadowy(new Mesh(new CylinderGeometry(0.04, 0.06, 0.46, 7), stemMat));
+    stem.position.y = 0.23;
+    plant.add(stem);
+    for (let i = 0; i < 7; i++) {
+      const old = i === 6;
+      const leaf = shadowy(new Mesh(i % 3 === 2 ? TORN_LEAF : BANANA_LEAF, leafMats[old ? 2 : i % 2]));
+      leaf.position.y = 0.44;
+      leaf.rotation.set(0, (i / 7) * Math.PI * 2 + k, old ? -0.4 : 0.55 - (i % 3) * 0.2, "YZX");
+      plant.add(leaf);
+    }
+    if (k === 0) {
+      // the bunch, hanging from a bent stalk, and the purple flower at its tip
+      const stalk = new Mesh(new CylinderGeometry(0.01, 0.01, 0.18, 4), stemMat);
+      stalk.position.set(0.07, 0.38, 0);
+      stalk.rotation.z = -0.9;
+      plant.add(stalk);
+      const fruit = mat("#a8b83a");
+      for (let i = 0; i < 9; i++) {
+        const finger = new Mesh(new CylinderGeometry(0.011, 0.009, 0.06, 4), fruit);
+        const a = (i % 3) * 2.1;
+        finger.position.set(0.13 + Math.cos(a) * 0.025, 0.31 - Math.floor(i / 3) * 0.035, Math.sin(a) * 0.025);
+        finger.rotation.z = 0.4;
+        plant.add(finger);
+      }
+      const bud = new Mesh(new ConeGeometry(0.022, 0.06, 6), mat("#6d2448"));
+      bud.position.set(0.14, 0.2, 0);
+      bud.rotation.z = Math.PI;
+      plant.add(bud);
+    }
+    crown.add(plant);
+  });
+  tree.add(crown);
+  tree.scale.setScalar(scale);
+  return { tree, crown };
+}
+
+// The meadow's trees: kinds in turn, sizes varied (small bushes to big mango trees)
+const MEADOW_TREES = [
+  ["kadamba", 0.95],
+  ["palm", 1.0],
+  ["banana", 1.0],
+  ["mango", 1.15],
+  ["palm", 1.15],
+  ["bush", 1.0],
+  ["ashoka", 0.95],
+  ["banana", 0.9],
+  ["palm", 0.9],
+  ["kadamba", 0.75],
+  ["mango", 0.85],
+  ["palm", 1.2],
+  ["banana", 1.1],
+  ["bush", 0.8],
+  ["palm", 1.05],
+  ["kadamba", 1.15],
+  ["ashoka", 1.1],
+  ["banana", 0.85],
+  ["palm", 0.95],
+  ["mango", 1.3],
+  ["bush", 1.2],
+  ["palm", 1.1],
+  ["kadamba", 0.85],
+  ["banana", 1.0],
+  ["palm", 1.0],
+  ["ashoka", 0.8],
+  ["mango", 1.0],
+  ["banana", 1.05],
+];
+const TREE_MAKERS = { kadamba: makeTree, palm: makePalm, ashoka: makeAshoka, mango: makeMango, bush: makeBush, banana: makeBanana };
+
+// --- A spotted deer (chital), bow towards +x; legs swing from the hips; a fawn is smaller, no antlers
+function makeDeer(fawn) {
+  const deer = new Group();
+  const coat = mat("#b5713a");
+  const pale = mat("#f3e6d2");
+  const body = new Group();
+  const trunk = shadowy(new Mesh(new BoxGeometry(0.34, 0.13, 0.12), coat));
+  trunk.position.y = 0.3;
+  body.add(trunk);
+  const belly = new Mesh(new BoxGeometry(0.28, 0.03, 0.1), pale);
+  belly.position.y = 0.235;
+  body.add(belly);
+  for (let i = 0; i < 8; i++) {
+    for (const z of [0.061, -0.061]) {
+      const spot = new Mesh(new BoxGeometry(0.022, 0.022, 0.004), pale);
+      spot.position.set(-0.13 + i * 0.035, 0.31 + (i % 2) * 0.03, z);
+      body.add(spot);
+    }
+  }
+  const tail = new Mesh(new BoxGeometry(0.04, 0.05, 0.03), pale);
+  tail.position.set(-0.18, 0.33, 0);
+  tail.rotation.z = 0.5;
+  body.add(tail);
+  const neck = shadowy(new Mesh(new CylinderGeometry(0.028, 0.035, 0.16, 5), coat));
+  neck.position.set(0.17, 0.39, 0);
+  neck.rotation.z = -0.55;
+  body.add(neck);
+  const head = new Group();
+  head.position.set(0.22, 0.46, 0);
+  const face = shadowy(new Mesh(new BoxGeometry(0.11, 0.055, 0.055), coat));
+  face.position.x = 0.04;
+  head.add(face);
+  const nose = new Mesh(new BoxGeometry(0.02, 0.03, 0.04), mat("#3a2a1e"));
+  nose.position.x = 0.1;
+  head.add(nose);
+  for (const z of [0.03, -0.03]) {
+    const ear = new Mesh(new ConeGeometry(0.018, 0.06, 4), coat);
+    ear.position.set(-0.01, 0.04, z * 1.4);
+    ear.rotation.x = z > 0 ? 0.6 : -0.6;
+    head.add(ear);
+    if (!fawn) {
+      const beam = new Mesh(new CylinderGeometry(0.005, 0.007, 0.16, 4), mat("#d8c7a0"));
+      beam.position.set(-0.02, 0.1, z);
+      beam.rotation.set(z > 0 ? 0.3 : -0.3, 0, 0.35);
+      const tine = new Mesh(new CylinderGeometry(0.004, 0.005, 0.06, 4), mat("#d8c7a0"));
+      tine.position.set(0.02, 0.07, z * 1.2);
+      tine.rotation.z = -0.5;
+      head.add(beam, tine);
+    }
+  }
+  body.add(head);
+  deer.add(body);
+  const legs = [
+    [0.13, 0.04, 1],
+    [0.13, -0.04, 1],
+    [-0.13, 0.04, -1],
+    [-0.13, -0.04, -1],
+  ].map(([x, z, front]) => {
+    const hip = new Group();
+    const leg = shadowy(new Mesh(new CylinderGeometry(0.014, 0.011, 0.24, 4), coat));
+    leg.position.y = -0.12;
+    hip.add(leg);
+    hip.position.set(x, 0.25, z);
+    body.add(hip);
+    return { hip, front };
+  });
+  if (fawn) deer.scale.setScalar(0.7);
+  return { deer, body, head, legs };
+}
+
+// --- A peacock, bow towards +x: a blue body and neck, a crest, and a long train that opens into
+// a fan of eyed feathers
+function makePeacock() {
+  const bird = new Group();
+  const blue = mat("#1e4fa8");
+  const body = shadowy(new Mesh(new SphereGeometry(0.065, 8, 6), blue));
+  body.scale.set(1.4, 1, 1);
+  body.position.y = 0.16;
+  bird.add(body);
+  const neck = shadowy(new Mesh(new CylinderGeometry(0.02, 0.03, 0.13, 6), blue));
+  neck.position.set(0.07, 0.24, 0);
+  neck.rotation.z = -0.35;
+  bird.add(neck);
+  const head = new Group();
+  head.position.set(0.1, 0.31, 0);
+  head.add(new Mesh(new SphereGeometry(0.028, 7, 5), blue));
+  const beak = new Mesh(new ConeGeometry(0.008, 0.03, 4), mat("#c9b08a"));
+  beak.position.x = 0.035;
+  beak.rotation.z = -Math.PI / 2;
+  head.add(beak);
+  for (let i = 0; i < 3; i++) {
+    const quill = new Mesh(new CylinderGeometry(0.002, 0.002, 0.045, 3), blue);
+    quill.position.set(-0.005, 0.045, (i - 1) * 0.008);
+    quill.rotation.z = 0.2;
+    const tip = new Mesh(new SphereGeometry(0.007, 4, 3), blue);
+    tip.position.set(-0.01, 0.07, (i - 1) * 0.008);
+    head.add(quill, tip);
+  }
+  bird.add(head);
+  const legs = [0.025, -0.025].map((z, i) => {
+    const hip = new Group();
+    const leg = new Mesh(new CylinderGeometry(0.006, 0.006, 0.11, 4), mat("#9a8a74"));
+    leg.position.y = -0.055;
+    hip.add(leg);
+    hip.position.set(0, 0.11, z);
+    bird.add(hip);
+    return { hip, phase: i * Math.PI };
+  });
+  const fan = new Group();
+  fan.position.set(-0.08, 0.17, 0);
+  const featherMat = mat("#2f7d4a");
+  const eyeMat = mat("#1d3f8f");
+  const ringMat = mat("#d4a017");
+  const feathers = [];
+  for (let i = 0; i < 13; i++) {
+    const pivot = new Group();
+    const vane = new Mesh(new BoxGeometry(0.03, 0.36, 0.004), featherMat);
+    vane.position.y = 0.18;
+    const ring = new Mesh(new SphereGeometry(0.03, 6, 4), ringMat);
+    ring.scale.z = 0.25;
+    ring.position.y = 0.34;
+    const eye = new Mesh(new SphereGeometry(0.018, 6, 4), eyeMat);
+    eye.scale.z = 0.3;
+    eye.position.set(0, 0.34, 0.006);
+    pivot.add(vane, ring, eye);
+    fan.add(pivot);
+    feathers.push({ pivot, a: -1.35 + (i / 12) * 2.7 });
+  }
+  bird.add(fan);
+  return { bird, head, legs, feathers };
+}
+
+// --- Life on the water ------------------------------------------------------------------------------
+// An egret: white, long legs, an S-shaped neck and a yellow bill; bow towards +x. Its wings fold
+// down along its sides and open to fly.
+function makeEgret() {
+  const bird = new Group();
+  const white = mat("#f8f8f4");
+  const body = shadowy(new Mesh(new SphereGeometry(0.05, 8, 6), white));
+  body.scale.set(1.6, 0.9, 0.85);
+  body.position.y = 0.2;
+  body.rotation.z = 0.25;
+  bird.add(body);
+  const neck = new Group();
+  neck.position.set(0.06, 0.22, 0);
+  const lower = shadowy(new Mesh(new CylinderGeometry(0.012, 0.016, 0.1, 5), white));
+  lower.position.set(0.012, 0.05, 0);
+  lower.rotation.z = -0.3;
+  const upper = shadowy(new Mesh(new CylinderGeometry(0.011, 0.012, 0.08, 5), white));
+  upper.position.set(0.008, 0.12, 0);
+  upper.rotation.z = 0.35;
+  const head = new Group();
+  head.position.set(0.0, 0.165, 0);
+  head.add(new Mesh(new SphereGeometry(0.02, 7, 5), white));
+  const bill = new Mesh(new ConeGeometry(0.006, 0.07, 4), mat("#e8b923"));
+  bill.position.x = 0.045;
+  bill.rotation.z = -Math.PI / 2;
+  head.add(bill);
+  neck.add(lower, upper, head);
+  bird.add(neck);
+  const legs = new Group();
+  for (const z of [0.015, -0.015]) {
+    const leg = new Mesh(new CylinderGeometry(0.005, 0.005, 0.17, 4), mat("#2a2a2a"));
+    leg.position.set(-0.01, 0.085, z);
+    legs.add(leg);
+  }
+  bird.add(legs);
+  const wings = [1, -1].map((side) => {
+    const pivot = new Group();
+    pivot.position.set(0, 0.225, side * 0.035);
+    const wing = shadowy(new Mesh(new BoxGeometry(0.13, 0.006, 0.12), white));
+    wing.position.set(-0.01, 0, side * 0.06);
+    pivot.add(wing);
+    bird.add(pivot);
+    return { pivot, side };
+  });
+  return { bird, neck, legs, wings };
+}
+
+// A duck swimming, bow towards +x; a duckling is smaller and yellow
+function makeDuck(duckling) {
+  const duck = new Group();
+  const body = shadowy(new Mesh(new SphereGeometry(0.035, 8, 6), mat(duckling ? "#e3c85a" : "#7a6650")));
+  body.scale.set(1.6, 0.75, 1);
+  body.position.y = 0.02;
+  duck.add(body);
+  const tail = new Mesh(new ConeGeometry(0.018, 0.04, 5), mat(duckling ? "#e3c85a" : "#5f4d3a"));
+  tail.position.set(-0.055, 0.035, 0);
+  tail.rotation.z = 2.0;
+  duck.add(tail);
+  const head = shadowy(new Mesh(new SphereGeometry(0.021, 7, 5), mat(duckling ? "#ecd56c" : "#3f5a3a")));
+  head.position.set(0.045, 0.058, 0);
+  duck.add(head);
+  const bill = new Mesh(new BoxGeometry(0.026, 0.008, 0.015), mat("#e08a2a"));
+  bill.position.set(0.069, 0.052, 0);
+  duck.add(bill);
+  duck.scale.setScalar(duckling ? 0.8 : 1.35);
+  return duck;
+}
+
+// A small clay lamp (diya) floating on a leaf, its flame glowing
+function makeDiya(glowMat) {
+  const diya = new Group();
+  const plate = new Mesh(new CircleGeometry(0.045, 8), mat("#3f7a34", { side: DoubleSide }));
+  plate.rotation.x = -Math.PI / 2;
+  plate.position.y = 0.003;
+  diya.add(plate);
+  const bowl = new Mesh(new CylinderGeometry(0.026, 0.017, 0.016, 8), mat("#b5532a"));
+  bowl.position.y = 0.011;
+  diya.add(bowl);
+  const flame = new Mesh(new ConeGeometry(0.007, 0.024, 5), new MeshBasicMaterial({ color: "#ffd27a" }));
+  flame.position.y = 0.03;
+  diya.add(flame);
+  const glow = new Sprite(glowMat);
+  glow.position.y = 0.032;
+  glow.scale.setScalar(0.16);
+  diya.add(glow);
+  return { diya, flame, glow };
+}
+
+// Lotus leaves (flat, with a notch) and lotus flowers (petals and a golden heart), many drawn at once
+const PAD_GEO = new CircleGeometry(0.055, 12, 0.35, Math.PI * 2 - 0.35).rotateX(-Math.PI / 2);
+const PETAL_GEO = new SphereGeometry(0.02, 6, 4).scale(0.5, 1.5, 0.25).translate(0, 0.027, 0);
 
 function makeTulsi() {
   const g = new Group();
@@ -827,8 +1285,7 @@ const GHAT_STEPS = 6;
 const GHAT_TREAD = 0.1;
 const RIVER_W = 0.62; // the river's usual width; it swells and narrows a little along the way
 const RIVER_NEAR = -0.45; // its bends swing between here (nearest us; the kirtan walks in front of it)
-const RIVER_FAR = -2.7; // … and here, near the mist
-const GROUND_FAR = -3.15; // the far edge of the ground, where the river comes out of the haze
+const RIVER_FAR = -2.55; // … and here, far back: its far bank stays on the land, short of the hills' foot
 // s: the temple's scale. Built in the temple's own directions (it is turned), in scene units.
 function makeGhat(s) {
   const ghat = new Group();
@@ -890,11 +1347,50 @@ function makeGhat(s) {
   posts.castShadow = true;
   ghat.add(posts, flames);
 
-  // a wooden post at the water's edge, where the boat ties up
+  // a wooden post at the water's edge, where the boat ties up (just upstream of the walkway)
   const landingX = xEnd + GHAT_STEPS * GHAT_TREAD;
   const moor = shadowy(new Mesh(new CylinderGeometry(0.018, 0.022, 0.2, 6), mat("#6b4a2c")));
-  moor.position.set(landingX - 0.02, 0.08, cz + stepW / 2 - 0.03);
+  moor.position.set(landingX - 0.02, 0.08, cz - 0.26);
   ghat.add(moor);
+
+  // a bamboo walkway, low over the water, straight on from the middle of the steps (the temple's
+  // way) to the far bank: poles laid side by side across it, with gaps where the river shows
+  // through, on two long poles, posts in the water and a light handrail
+  const wz = cz; // its middle line
+  const x0 = xEnd + 2 * GHAT_TREAD; // it rests on the third step from the top
+  const x1 = landingX + RIVER_W / 2 + 0.14 + 0.42; // and on the far bank
+  const DECK_Y = 0.075;
+  const bamboo = new Color("#cfae62");
+  const bambooDark = new Color("#a9873f");
+  const slats = [];
+  for (let x = x0 + 0.02, i = 0; x < x1; x += 0.05, i++) if (i % 9 !== 4 && i % 13 !== 8) slats.push(x); // a few missing
+  const deck = new InstancedMesh(new CylinderGeometry(0.019, 0.019, 0.34, 6), mat("#ffffff"), slats.length);
+  slats.forEach((x, i) => {
+    dummy.position.set(x, DECK_Y, wz);
+    dummy.rotation.set(Math.PI / 2, 0, 0);
+    dummy.updateMatrix();
+    deck.setMatrixAt(i, dummy.matrix);
+    deck.setColorAt(i, i % 3 ? bamboo : bambooDark);
+  });
+  deck.castShadow = true;
+  deck.receiveShadow = true;
+  ghat.add(deck);
+  const pole = mat("#b8954c");
+  const longPole = (len, r) => shadowy(new Mesh(new CylinderGeometry(r, r, len, 6), pole));
+  for (const side of [-1, 1]) {
+    const under = longPole(x1 - x0, 0.02); // the long poles under the deck
+    under.rotation.z = Math.PI / 2;
+    under.position.set((x0 + x1) / 2, DECK_Y - 0.035, wz + side * 0.12);
+    const rail = longPole(x1 - x0 - 0.2, 0.012); // the handrail
+    rail.rotation.z = Math.PI / 2;
+    rail.position.set((x0 + x1) / 2 + 0.05, 0.3, wz + side * 0.16);
+    ghat.add(under, rail);
+    for (const px of [x0 + 0.15, landingX - 0.05, landingX + 0.3, x1 - 0.1]) {
+      const post = longPole(0.36, 0.014); // posts, standing in the water or on the bank
+      post.position.set(px, 0.14, wz + side * 0.16);
+      ghat.add(post);
+    }
+  }
   return { ghat, landing: new Vector3(landingX, 0, cz) };
 }
 
@@ -978,7 +1474,7 @@ function sandGeometry(line, widths, shift, bends, from, to) {
   let last = -1e9;
   for (let m = from + 1; m < to - 1; m++) {
     const k = Math.abs(bends[m]);
-    if (k < 0.55 || k < Math.abs(bends[m - 1]) || k < Math.abs(bends[m + 1]) || m - last < half * 2) continue;
+    if (k < 0.35 || k < Math.abs(bends[m - 1]) || k < Math.abs(bends[m + 1]) || m - last < half * 2) continue;
     last = m;
     const side = Math.sign(bends[m]); // the inside of the bend
     const reach = Math.min(0.42, 0.18 + k * 0.2);
@@ -1006,57 +1502,6 @@ function sandGeometry(line, widths, shift, bends, from, to) {
   geo.setIndex(index);
   geo.computeVertexNormals();
   return { geo, spots };
-}
-
-// A small old stone bridge with one arch, built across its own x axis (length about 1.3, the river
-// at most 0.7 wide under it). The arch stands 0.28 above the water, so the boat passes under it.
-const BRIDGE_L = 1.3;
-function makeBridge() {
-  const L = BRIDGE_L;
-  const A = 0.4; // half the arch's span
-  const W = 0.3; // the deck's width
-  const RISE = 0.4;
-  const top = (x) => 0.03 + (RISE - 0.03) * Math.pow(Math.max(0, Math.cos((x / (L / 2)) * (Math.PI / 2))), 0.8);
-  const arch = (x) => (Math.abs(x) < A ? 0.28 * Math.sqrt(1 - (x / A) ** 2) : -0.02);
-  const xs = [];
-  for (let i = 0; i <= 26; i++) xs.push(-L / 2 + (i * L) / 26);
-  const quad = (arr, a, b, c, d) => arr.push(...a, ...b, ...c, ...a, ...c, ...d);
-  const toMesh = (arr, material) => {
-    const geo = new BufferGeometry();
-    geo.setAttribute("position", new Float32BufferAttribute(arr, 3));
-    geo.computeVertexNormals();
-    return shadowy(new Mesh(geo, material));
-  };
-  const stone = [];
-  const trim = [];
-  const shade = [];
-  for (let i = 0; i < xs.length - 1; i++) {
-    const [x0, x1] = [xs[i], xs[i + 1]];
-    const [t0, t1] = [top(x0), top(x1)];
-    const [b0, b1] = [arch(x0), arch(x1)];
-    for (const z of [W / 2, -W / 2]) {
-      quad(stone, [x0, b0, z], [x1, b1, z], [x1, t1, z], [x0, t0, z]); // the side walls
-      const pz = z * 0.92;
-      quad(trim, [x0, t0, pz], [x1, t1, pz], [x1, t1 + 0.07, pz], [x0, t0 + 0.07, pz]); // low parapets
-      quad(trim, [x0, t0 + 0.07, pz - 0.012], [x1, t1 + 0.07, pz - 0.012], [x1, t1 + 0.07, pz + 0.012], [x0, t0 + 0.07, pz + 0.012]);
-      if (Math.abs(x0) < A - 0.001) {
-        const ez = z * 1.01;
-        quad(trim, [x0, b0, ez], [x1, b1, ez], [x1, b1 + 0.035, ez], [x0, b0 + 0.035, ez]); // the arch's ring
-      }
-    }
-    quad(stone, [x0, t0, -W / 2], [x1, t1, -W / 2], [x1, t1, W / 2], [x0, t0, W / 2]); // the deck
-    if (Math.abs(x0) < A - 0.001) {
-      quad(shade, [x0, b0, W / 2], [x1, b1, W / 2], [x1, b1, -W / 2], [x0, b0, -W / 2]); // under the arch
-      shade.push(x0, 0.012, 0, x1, 0.012, 0, x1, b1, 0, x0, 0.012, 0, x1, b1, 0, x0, b0, 0); // dark inside
-    }
-  }
-  const bridge = new Group();
-  bridge.add(
-    toMesh(stone, mat("#e3cfa8", { side: DoubleSide })),
-    toMesh(trim, mat("#c9b089", { side: DoubleSide })),
-    toMesh(shade, mat("#4a3b2c", { side: DoubleSide })),
-  );
-  return bridge;
 }
 
 // A small flower facing up: five petals round a centre. The petals take each flower's own colour;
@@ -1179,8 +1624,6 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
   const sand = new Mesh(new BufferGeometry(), mat("#e6d2a8", { flatShading: false }));
   sand.receiveShadow = true;
   scene.add(sand);
-  const bridge = makeBridge();
-  scene.add(bridge);
 
   // Mountains with mist between them, and clouds: some low, in front of the far peaks so those
   // rise above them, some high in the sky
@@ -1253,15 +1696,16 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
 
   const trees = [];
   const birds = [];
-  for (let i = 0; i < 14; i++) {
-    const t = makeTree(0.8 + ((i * 37) % 10) / 22, i);
+  // the meadow's trees, of many kinds and sizes (fewer in lite mode)
+  MEADOW_TREES.slice(0, lite ? 14 : MEADOW_TREES.length).forEach(([kind, size], i) => {
+    const t = TREE_MAKERS[kind](size, i);
     scene.add(t.tree);
-    trees.push({ ...t, slot: i });
-  }
+    trees.push({ ...t, kind, slot: i });
+  });
   // a few small trees on the temple's side of the river, low and to the sides (half in lite mode)
   const grove = [];
   for (let i = 0; i < (lite ? 2 : 4); i++) {
-    const t = makeTree(0.55 + ((i * 29) % 10) / 50, i + 3);
+    const t = [makeBanana, makeTree, makeBanana, makeBush][i](i % 2 ? 0.6 : 0.95, i + 3);
     scene.add(t.tree);
     grove.push({ ...t, slot: 14 + i });
   }
@@ -1271,7 +1715,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
     scene.add(t);
     tulsis.push(t);
   }
-  // the white cow in front, the brown one behind (its back stays clear of the river's nearest bend)
+  // the white cow in front, the brown one behind, on dry land between the river's bends
   const cows = [
     ["#f5efe2", 0.45],
     ["#d9b38c", -0.55],
@@ -1280,6 +1724,79 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
     scene.add(c.cow);
     return { ...c, z, x: 0, target: 0, wait: 1 + i * 3, step: 0, walking: 0, yaw: -0.35, min: 0, max: 1, placed: false };
   });
+  // spotted deer that graze, then bound off across the meadow, now and then with a big leap; and
+  // peacocks that walk and peck, and now and then turn to us and open their fans
+  const herd = [false, false, true].slice(0, lite ? 2 : 3).map((fawn, i) => {
+    const d = makeDeer(fawn);
+    scene.add(d.deer);
+    const z = [-1.2, -1.75, -1.45][i];
+    return { ...d, z, x: 0, target: 0, wait: 2 + i * 2.5, step: 0, run: 0, hop: 0.06, stride: 0, yaw: -0.35, min: 0, max: 1, placed: false };
+  });
+  const peacocks = [0, 1].slice(0, lite ? 1 : 2).map((i) => {
+    const p = makePeacock();
+    p.bird.scale.setScalar(1.35);
+    scene.add(p.bird);
+    return { ...p, z: 0.76 - i * 0.04, x: 0, target: 0, wait: 1.5 + i * 3, step: 0, walking: 0, open: 0, show: 0, yaw: -0.35, min: 0, max: 1, placed: false };
+  });
+
+  // Life on the water: egrets fishing in the shallows (now and then one flies to a new spot),
+  // ducks paddling along the banks, beds of lotus by the banks, and small lamps (diyas) floating
+  // slowly downstream, glowing (brighter at night)
+  const egrets = [0, 1, 2].slice(0, lite ? 2 : 3).map((i) => {
+    const e = makeEgret();
+    scene.add(e.bird);
+    return { ...e, d: 0, side: i % 2 ? 1 : -1, x: 0, z: 0, yaw: 0, wait: 8 + i * 7, flying: false, u: 0, from: null, to: null, placed: false };
+  });
+  const flocks = [
+    [false, true, true],
+    [false, false],
+  ]
+    .slice(0, lite ? 1 : 2)
+    .map((kinds, i) => {
+      const ducks = kinds.map((duckling) => {
+        const duck = makeDuck(duckling);
+        scene.add(duck);
+        return duck;
+      });
+      return { ducks, d: 0, dir: i ? -1 : 1, min: 0, max: 1, off: 0, placed: false };
+    });
+  const PADS = lite ? 40 : 80;
+  const BLOOMS = lite ? 12 : 24;
+  const lotusPads = new InstancedMesh(PAD_GEO, mat("#ffffff", { side: DoubleSide }), PADS);
+  const lotusPetals = new InstancedMesh(PETAL_GEO, mat("#f6a3c0"), BLOOMS * 8);
+  const lotusHearts = new InstancedMesh(new SphereGeometry(0.012, 6, 4), mat("#f5c518"), BLOOMS);
+  lotusPads.receiveShadow = true;
+  scene.add(lotusPads, lotusPetals, lotusHearts);
+  const padColors = ["#4f9a42", "#3f8a3a", "#5aa64a"].map((c) => new Color(c));
+  const diyaGlow = new SpriteMaterial({ map: glowTexture(), color: "#ffb347", blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.6 });
+  const diyas = Array.from({ length: lite ? 8 : 16 }, (_, i) => {
+    const d = makeDiya(diyaGlow);
+    scene.add(d.diya);
+    return { ...d, d: 0, off: (((i * 0.618) % 1) - 0.5) * 0.36, spin: (i % 2 ? 1 : -1) * (0.2 + (i % 3) * 0.1) };
+  });
+  const waterDummy = new Object3D();
+  let riverLens = [0]; // distance along the river at each point of its middle line
+  // a spot on the river: distance d along it, off to its left (+) or right (−) of its middle;
+  // also its direction there and half its width
+  const riverAt = (d, off) => {
+    const last = riverLens.length - 1;
+    const dd = Math.min(riverLens[last], Math.max(0, d));
+    let lo = 0;
+    let hi = last;
+    while (hi - lo > 1) {
+      const m = (lo + hi) >> 1;
+      if (riverLens[m] <= dd) lo = m;
+      else hi = m;
+    }
+    const t = (dd - riverLens[lo]) / (riverLens[hi] - riverLens[lo] || 1);
+    const a = riverLine[lo];
+    const b = riverLine[hi];
+    const n = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const dx = (b.x - a.x) / n;
+    const dz = (b.y - a.y) / n;
+    const sh = riverShift[lo] + t * (riverShift[hi] - riverShift[lo]) + off;
+    return { x: a.x + (b.x - a.x) * t - dz * sh, z: a.y + (b.y - a.y) * t + dx * sh, dx, dz, half: (riverW[lo] + t * (riverW[hi] - riverW[lo])) / 2 };
+  };
   for (let i = 0; i < 5; i++) {
     const b = makeBird();
     scene.add(b.bird);
@@ -1583,48 +2100,37 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
     ghat.rotation.y = TEMPLE_TURN;
     ghat.updateMatrixWorld(true);
 
-    // the river: it comes out of the haze far back, winds towards us in a few big bends (a
-    // "sine-generated" curve, the shape real rivers wind in: the heading swings to and fro along
-    // the water), then from B one last curve round to the ghat's steps at G (with the bend before
-    // it, an S), then on towards us and out at the bottom. Its bends swing between RIVER_NEAR and
-    // RIVER_FAR; that depth sets their size, so wide screens get more of them (up to 3), not bigger.
+    // the river: in from the right edge, it winds across the whole meadow in a few long, slow
+    // S-bends (a "sine-generated" curve, the shape real rivers wind in: the heading swings to and
+    // fro along the water, so the bends are round and even), then from B one last curve round to
+    // the ghat's steps at G (with the bend before it, an S), then on towards us and out at the
+    // bottom. The bends swing between RIVER_NEAR and RIVER_FAR; wide screens get longer bends.
     const land = ghat.localToWorld(landing.clone());
     const across = new Vector2(Math.cos(TEMPLE_TURN), -Math.sin(TEMPLE_TURN)); // from the steps into the water
     const flow = new Vector2(-across.y, across.x); // past the steps: towards us, to the left
     const G = new Vector2(land.x, land.z).addScaledVector(across, RIVER_W / 2 - 0.16);
-    const SWING = 1.3; // how far the heading swings either way (about 75°)
-    const heading = (u) => SWING * (Math.sin(2 * Math.PI * u) + 0.18 * Math.sin(4 * Math.PI * u + 0.9)); // u: bends along
-    // walk the curve upstream from B for one bend's length (unit steps), to measure it
-    const walkBends = (bends, step) => {
-      const pts = [new Vector2(0, 0)];
-      let x = 0;
-      let z = 0;
-      for (let u = step; u <= bends + 1e-9; u += step) {
-        const th = heading(u);
-        x += Math.cos(th) * step;
-        z -= Math.sin(th) * step; // > 0: turning away from us
-        pts.push(new Vector2(x, z));
-      }
-      return pts;
-    };
-    const unit = walkBends(1, 0.01);
-    const unitDepth = Math.max(...unit.map((q) => q.y)) - Math.min(...unit.map((q) => q.y));
-    const bendLen = (RIVER_NEAR - RIVER_FAR) / unitDepth; // one bend's length along the water
-    const bendWide = unit[unit.length - 1].x * bendLen; // … and how far it gets across
     const bx = G.x + 1.6;
-    const loops = Math.max(1, Math.min(3, Math.floor((viewW / 2 - 1.5 - bx) / bendWide - 0.3)));
-    const up = walkBends(loops + 0.25, 0.2 / bendLen).map((q) => q.multiplyScalar(bendLen));
-    const top = Math.max(...up.map((q) => q.y));
-    const B = new Vector2(bx, RIVER_NEAR - top);
-    up.forEach((q) => q.add(B));
-    // then up and away into the haze, turning to head straight back
-    let th = heading(loops + 0.25);
-    const tail = up[up.length - 1].clone();
-    while (tail.y > GROUND_FAR) {
-      th += (Math.PI / 2 - th) * 0.15;
-      tail.add(new Vector2(Math.cos(th) * 0.2, -Math.sin(th) * 0.2));
-      up.push(tail.clone());
+    const span = viewW / 2 + 0.6 - bx; // from B to just past the right edge
+    const bendWide = Math.min(14, Math.max(5.5, viewW / 3.4)); // one S-bend, across the strip
+    const loops = Math.max(1, span / bendWide);
+    // walk the curve upstream from B in unit bends, then stretch it to fit the span and the depth
+    const raw = [new Vector2(0, 0)];
+    for (let u = 0.004, x = 0, z = 0; u <= loops + 1e-9; u += 0.004) {
+      const th = 1.05 * (Math.sin(2 * Math.PI * u) + 0.18 * Math.sin(4 * Math.PI * u + 0.9));
+      x += Math.cos(th) * 0.004;
+      z -= Math.sin(th) * 0.004; // heading > 0: turning away from us
+      raw.push(new Vector2(x, z));
     }
+    const rawTop = Math.max(...raw.map((q) => q.y));
+    const rawDepth = rawTop - Math.min(...raw.map((q) => q.y));
+    const sx = span / raw[raw.length - 1].x;
+    const sz = (RIVER_NEAR - RIVER_FAR) / (rawDepth || 1);
+    const up = [];
+    raw.forEach((q) => {
+      const p = new Vector2(bx + q.x * sx, RIVER_NEAR - (rawTop - q.y) * sz);
+      if (!up.length || p.distanceTo(up[up.length - 1]) >= 0.2) up.push(p); // about every 0.2 along
+    });
+    const B = up[0];
     riverLine = up.reverse();
     const meanderEnd = riverLine.length - 1; // B
     const outOfB = new Vector2(B.x - up[up.length - 2].x, B.y - up[up.length - 2].y).normalize();
@@ -1650,7 +2156,6 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
     sand.geometry.dispose();
     sand.geometry = banks.geo;
     sandSpots = banks.spots;
-    const riverRight = Math.max(...riverLine.slice(0, meanderEnd + 1).map((q) => q.x)); // where the river comes out
     const templeEnd = B.x + 0.45; // trees, cows and the rest start past the river's last bend
 
     // the kirtan walks across the meadow past the river's bend; fewer singers in lite mode
@@ -1664,21 +2169,59 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
     aarti.person.visible = !lite;
     sing(0, 0);
 
-    // trees: a handful, well apart, most in a row behind and one or two in front, starting past
-    // the river's last bend (so none stands under the sun). Each tree in the back row stands on
-    // whichever bank is nearest its spot, never in the water or on the sand; a front tree that
-    // would stand in the kirtan's way joins the back row.
-    const shown = Math.min(7, Math.max(3, Math.round(aspect * 0.45)));
+    // where the animals go: each walks to and fro along its own depth z, on the longest stretch of
+    // dry land it finds there between the river's last bend and the right edge
+    const dryStretch = (z, lo, hi) => {
+      let best = [lo, lo];
+      let run = null;
+      for (let x = lo; x <= hi + 1e-9; x += 0.1) {
+        const ok = !inRiver(x, z, 0.35) && !inSand(x, z);
+        if (ok && run === null) run = x;
+        if (run !== null && (!ok || x + 0.1 > hi)) {
+          const end = ok ? x : x - 0.1;
+          if (end - run > best[1] - best[0]) best = [run, end];
+          run = null;
+        }
+      }
+      return best;
+    };
+    const lanes = []; // { z, min, max }, kept clear of trees
+    const meadowFrom = templeEnd + 0.5;
+    const meadowTo = viewW / 2 - 0.4;
+    const fit = (a, i, z, lo, hi) => {
+      [a.min, a.max] = dryStretch(z, lo, hi);
+      if (!a.placed || a.x < a.min || a.x > a.max) {
+        a.x = a.min + (a.max - a.min) * (0.25 + ((i * 0.37) % 0.5));
+        a.target = a.x;
+        a.placed = true;
+      }
+      lanes.push({ z, min: a.min, max: a.max });
+    };
+    // cows: the white one in front, past where the kirtan walks; the brown one between the bends
+    cows.forEach((c, i) => fit(c, i, c.z, i ? meadowFrom : Math.min(walk.max + 0.9, meadowTo - 1.5), meadowTo));
+    herd.forEach((d, i) => fit(d, i, d.z, meadowFrom, meadowTo));
+    const pfrom = walk.max + 0.6 < meadowTo - 1.5 ? walk.max + 0.6 : meadowFrom;
+    peacocks.forEach((p, i) => fit(p, i, p.z, pfrom, meadowTo));
+
+    // trees: many, of all kinds and sizes, spread across the meadow from past the river's last bend
+    // (so none stands under the sun). Most stand behind, each on whichever bank is nearest its
+    // spot, never in the water, on the sand or on an animal's way; a few bushes and banana plants
+    // stand in front, out of the kirtan's way.
+    const shown = Math.min(trees.length, Math.max(7, Math.round(aspect * (lite ? 0.9 : 1.8))));
     const from = Math.max(0.24, (templeEnd + viewW / 2) / viewW + 0.03);
-    const dry = (x, z) => z >= -3.05 && z <= -0.95 && !inRiver(x, z, 0.25) && !inSand(x, z);
-    trees.forEach(({ tree, slot }) => {
+    const onLane = (x, z) => lanes.some((l) => x > l.min - 0.35 && x < l.max + 0.35 && Math.abs(z - l.z) < 0.3);
+    const dry = (x, z) => z >= -3.05 && z <= -0.95 && !inRiver(x, z, 0.25) && !inSand(x, z) && !onLane(x, z);
+    const order = trees.map((t, i) => i).sort((p, q) => ((p * 0.618) % 1) - ((q * 0.618) % 1)); // kinds mixed along the way
+    trees.forEach(({ tree, slot, kind }) => {
       tree.visible = slot < shown;
-      const f = from + (slot / Math.max(1, shown - 1)) * (0.98 - from) + ((slot * 13) % 7) / 140;
+      const at = order.filter((i) => i < shown).indexOf(slot);
+      const f = from + (Math.max(0, at) / Math.max(1, shown - 1)) * (0.98 - from) + ((slot * 13) % 7) / 160;
       const x = xAt(f);
-      const front = slot % 4 === 1 && (x < walk.min - 0.8 || x > walk.max + 0.8);
+      const small = kind === "bush" || kind === "banana";
+      const front = small && slot % 3 === 0 && (x < walk.min - 0.8 || x > walk.max + 0.8);
       let z = 0.6;
       if (!front) {
-        const home = -1.3 - (slot % 3) * 0.35;
+        const home = -1.0 - ((slot * 0.618) % 1) * 2.0;
         z = -3.05; // past the river's farthest bend: always dry
         for (let d = 0; d <= 2.1; d += 0.05) {
           if (dry(x, home - d)) z = home - d;
@@ -1731,27 +2274,6 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
       tree.rotation.y = slot * 1.7;
     });
 
-    // the bridge: just upstream of the ghat's steps, straight across the water, its ends on both
-    // banks and clear of the ghat
-    const inGhat = (x, z) => {
-      const dx = x - templeX;
-      const dz = z - TEMPLE_Z;
-      const lx = dx * turnC - dz * turnS;
-      const lz = dx * turnS + dz * turnC;
-      return lx > -1.12 * TEMPLE_SCALE - 0.1 && lx < landing.x + 0.15 && Math.abs(lz) < 0.95 * TEMPLE_SCALE + 0.15;
-    };
-    let at = toGhat - 1;
-    for (let d = 0; at > meanderEnd + 1; at--) {
-      d += riverLine[at].distanceTo(riverLine[at - 1]);
-      if (d < 0.75) continue;
-      const n = lineNormal(riverLine, at);
-      const ends = [1, -1].map((side) => riverLine[at].clone().addScaledVector(n, (side * BRIDGE_L) / 2));
-      if (!ends.some((e) => inGhat(e.x, e.y))) break;
-    }
-    const across0 = lineNormal(riverLine, at);
-    bridge.position.set(riverLine[at].x + across0.x * riverShift[at], 0, riverLine[at].y + across0.y * riverShift[at]);
-    bridge.rotation.y = Math.atan2(-across0.y, across0.x);
-
     // tulsi pots on the meadow just past the bend, stepping right if the water is near
     tulsis.forEach((t, i) => {
       let x = templeEnd + 0.1 + i * 0.3;
@@ -1760,21 +2282,11 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
       t.rotation.y = Math.PI / 4;
     });
 
-    // cows wander between the temple and the right edge: the brown one behind, near the river
-    // but clear of its nearest bend; the white one in front, past where the kirtan walks
-    cows.forEach((c, i) => {
-      // (the brown one walks right of where the river comes out, clear of its bends)
-      c.min = Math.min(viewW / 2 - 1.5, i ? Math.max(templeEnd + 0.6, riverRight + 0.9) : walk.max + 0.9);
-      c.max = Math.max(c.min + 0.5, viewW / 2 - 0.4);
-      if (!c.placed || c.x < c.min || c.x > c.max) {
-        c.x = c.min + (c.max - c.min) * (i ? 0.62 : 0.28);
-        c.target = c.x;
-        c.placed = true;
-      }
-    });
-
-    // the boat's way: from where the river comes out of the haze along it to the ghat's steps
-    voyage.path = riverLine.slice(2, toGhat);
+    // the boat's way: from just inside the right edge along the river to the ghat's steps
+    // (it ties up a little upstream of G, by the post, clear of the bamboo walkway)
+    let stop = toGhat - 1;
+    for (let d = 0; stop > 1 && d < 0.68; stop--) d += riverLine[stop].distanceTo(riverLine[stop - 1]);
+    voyage.path = riverLine.slice(0, stop + 1).filter((q) => q.x < viewW / 2 - 0.4);
     voyage.lens = [0];
     for (let i = 1; i < voyage.path.length; i++) voyage.lens.push(voyage.lens[i - 1] + voyage.path[i].distanceTo(voyage.path[i - 1]));
     voyage.total = voyage.lens[voyage.lens.length - 1] || 1;
@@ -1931,6 +2443,97 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
     });
   };
 
+  // turn smoothly towards a heading (the shortest way round)
+  const turnTo = (from, to, k) => {
+    let d = to - from;
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    return from + d * Math.min(1, k);
+  };
+  // pick a new spot along an animal's stretch, at least `far` away when there is room
+  const newTarget = (a, far) => {
+    const span = a.max - a.min;
+    let x = a.min + Math.random() * span;
+    if (Math.abs(x - a.x) < far) x = a.x < a.min + span / 2 ? a.x + far : a.x - far;
+    return Math.min(a.max, Math.max(a.min, x));
+  };
+
+  // Deer: graze a while, then bound off to somewhere new, in springy strides with now and then a
+  // big leap, legs reaching out in the air and gathered on landing
+  const moveDeer = (dt, t) => {
+    herd.forEach((d, i) => {
+      const dx = d.target - d.x;
+      if (d.wait > 0) {
+        d.wait -= dt;
+        d.run = Math.max(0, d.run - dt * 3);
+        if (d.wait <= 0) d.target = newTarget(d, 1.5);
+      } else {
+        const want = dx >= 0 ? -0.35 : -Math.PI + 0.35;
+        d.yaw = turnTo(d.yaw, want, dt * 5);
+        if (Math.abs(dx) < 0.05) {
+          d.wait = 3 + Math.random() * 6;
+        } else if (Math.abs(want - d.yaw) < 0.3) {
+          const speed = 0.95 * d.run + 0.1;
+          d.x += Math.sign(dx) * Math.min(Math.abs(dx), speed * dt);
+          d.step += dt * 10;
+          d.run = Math.min(1, d.run + dt * 2.5);
+        }
+      }
+      const stride = Math.floor(d.step / Math.PI);
+      if (stride !== d.stride) {
+        d.stride = stride;
+        d.hop = Math.random() < 0.18 ? 0.26 : 0.07; // now and then a big leap
+      }
+      const air = Math.sin(d.step % Math.PI); // 0 on the ground, 1 at the top of a stride
+      d.deer.position.set(d.x, air * d.hop * d.run, d.z);
+      d.deer.rotation.y = d.yaw;
+      d.body.rotation.z = Math.cos(d.step % Math.PI) * (d.hop > 0.1 ? 0.22 : 0.1) * d.run;
+      const reach = d.run * (-0.3 + 1.05 * air);
+      d.legs.forEach(({ hip, front }) => (hip.rotation.z = front * reach));
+      const graze = (1 - d.run) * Math.max(0, Math.sin(t * 0.5 + i * 2.3));
+      d.head.rotation.z = -graze * 1.1 + d.run * 0.15;
+    });
+  };
+
+  // Peacocks: walk a little, peck, and now and then turn to face us and open the fan, with a
+  // shiver of the feathers, then fold it and walk on
+  const movePeacocks = (dt, t) => {
+    peacocks.forEach((p, i) => {
+      const dx = p.target - p.x;
+      let want = dx >= 0 ? -0.35 : -Math.PI + 0.35;
+      if (p.wait > 0) {
+        p.wait -= dt;
+        p.walking = Math.max(0, p.walking - dt * 3);
+        if (p.show > 0) {
+          p.show -= dt;
+          want = -Math.PI / 2; // face us to show the fan
+        }
+        if (p.wait <= 0) p.target = newTarget(p, 0.4);
+      } else if (Math.abs(dx) < 0.02) {
+        p.wait = 3 + Math.random() * 5;
+        if (Math.random() < 0.45) p.show = p.wait - 0.8;
+      } else if (Math.abs(want - p.yaw) < 0.3) {
+        p.x += Math.sign(dx) * Math.min(Math.abs(dx), 0.07 * dt);
+        p.step += dt * 9;
+        p.walking = Math.min(1, p.walking + dt * 3);
+      }
+      p.yaw = turnTo(p.yaw, want, dt * 3);
+      p.open += ((p.show > 0 ? 1 : 0) - p.open) * Math.min(1, dt * 2.5);
+      p.bird.position.set(p.x, 0, p.z);
+      p.bird.rotation.y = p.yaw;
+      const shiver = p.open > 0.9 ? Math.sin(t * 40) * 0.02 : 0;
+      p.feathers.forEach(({ pivot, a }) => {
+        pivot.rotation.z = Math.PI / 2 + 0.15 + (0.3 - Math.PI / 2 - 0.15) * p.open;
+        pivot.rotation.x = a * p.open + shiver;
+      });
+      const swing = Math.sin(p.step) * 0.5 * p.walking;
+      p.legs.forEach(({ hip, phase }) => (hip.rotation.z = phase ? -swing : swing));
+      const peck = (1 - p.walking) * (1 - p.open) * Math.max(0, Math.sin(t * 2.2 + i * 3)) ** 3;
+      p.head.position.y = 0.31 - peck * 0.12;
+      p.head.position.x = 0.1 + peck * 0.05;
+    });
+  };
+
   // Frame rate: 60, or 30 in lite mode. A speed check after loading has settled steps down to lite
   // mode only if the device is clearly too slow, and to the drawn temple only if even that is.
   // It uses the middle (median) frame time, so one busy moment (opening search, starting audio,
@@ -1998,6 +2601,8 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
       nod(t);
       flutter(t);
       moveCows(dt, t);
+      moveDeer(dt, t);
+      movePeacocks(dt, t);
       rowBoat(dt, t);
       sing(dt, t);
       birds.forEach((b) => {
@@ -2035,6 +2640,8 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
   const placeStill = () => {
     // without animation: cows, clouds and leaves where they would be at the start
     moveCows(0, 0);
+    moveDeer(0, 0);
+    movePeacocks(0, 0);
     clouds.forEach((c) => c.sprite.position.set(c.x + cloudShift(), yAt(c.sy, c.z), c.z));
     for (let i = 0; i < falling.count; i++) {
       if (drift[i].fresh) {
