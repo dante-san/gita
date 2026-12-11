@@ -2,8 +2,8 @@
 // and stepped halls) with its saffron flag, kadamba trees, tulsi and flowers, cows that walk and
 // graze, birds, the Yamuna, hills and far mountains rising out of the mist and above the clouds,
 // leafy plants along the bottom and leaves drifting in the wind.
-// The camera turns very slightly with the mouse, so near and far things move apart (depth),
-// and the sun leans gently towards the mouse; the shadows follow it.
+// The scene stays still; the sun leans gently towards the mouse, the shadows follow it and the
+// clouds slide a little.
 // Colours come from the verse's mood (CSS variables on <html>).
 //
 // Kept light: one directional light with one shadow map, simple shapes, at most 1.5× pixels,
@@ -413,69 +413,46 @@ function makeTulsi() {
   return g;
 }
 
-// --- Cows: a white and a brown one that walk, stop to graze, and walk on ---------------------------
-function makeCow(color, muzzleColor) {
+// --- Cows: the simple blocky ones, a white and a brown; they walk, stop to graze, walk on ------------
+function makeCow(color) {
   const cow = new Group();
   const hide = mat(color);
-  const dark = mat("#3b2a20");
-  const body = new Group(); // everything above the legs, so it can bob as it walks
-  const trunk = shadowy(new Mesh(new CapsuleGeometry(0.1, 0.24, 3, 8), hide));
-  trunk.rotation.z = Math.PI / 2;
-  trunk.scale.set(1, 1, 0.85);
-  trunk.position.y = 0.32;
+  const body = new Group(); // everything above the legs
+  const trunk = shadowy(new Mesh(new BoxGeometry(0.46, 0.22, 0.2), hide));
+  trunk.position.y = 0.27;
   body.add(trunk);
-  const hump = shadowy(new Mesh(new SphereGeometry(0.07, 8, 6), hide));
-  hump.scale.set(1, 0.8, 0.85);
-  hump.position.set(0.12, 0.42, 0);
+  const hump = shadowy(new Mesh(new BoxGeometry(0.1, 0.07, 0.12), hide));
+  hump.position.set(0.15, 0.4, 0);
   body.add(hump);
-  const dewlap = shadowy(new Mesh(new BoxGeometry(0.06, 0.1, 0.04), hide));
-  dewlap.position.set(0.21, 0.25, 0);
-  body.add(dewlap);
   const head = new Group();
-  const skull = shadowy(new Mesh(new BoxGeometry(0.12, 0.09, 0.09), hide));
-  skull.position.set(0.06, 0, 0);
-  head.add(skull);
-  const muzzle = shadowy(new Mesh(new BoxGeometry(0.06, 0.065, 0.075), mat(muzzleColor)));
-  muzzle.position.set(0.14, -0.025, 0);
-  head.add(muzzle);
-  for (const z of [1, -1]) {
-    const ear = new Mesh(new BoxGeometry(0.025, 0.02, 0.07), hide);
-    ear.position.set(0.03, 0.01, z * 0.07);
-    ear.rotation.x = z * 0.3;
-    head.add(ear);
-    const horn = new Mesh(new ConeGeometry(0.012, 0.08, 5), mat("#e7d8b8"));
-    horn.position.set(0.03, 0.07, z * 0.035);
-    horn.rotation.x = -z * 0.45;
+  const face = shadowy(new Mesh(new BoxGeometry(0.15, 0.12, 0.12), hide));
+  face.position.set(0.06, 0, 0);
+  head.add(face);
+  for (const z of [0.045, -0.045]) {
+    const horn = new Mesh(new ConeGeometry(0.015, 0.08, 5), mat("#e7d8b8"));
+    horn.position.set(0.02, 0.09, z);
+    horn.rotation.z = -0.3;
     head.add(horn);
   }
-  head.position.set(0.24, 0.36, 0);
+  head.position.set(0.27, 0.32, 0);
   body.add(head);
-  const tail = new Group();
-  const rope = new Mesh(new CylinderGeometry(0.007, 0.007, 0.22, 4), hide);
-  rope.position.y = -0.11;
-  tail.add(rope);
-  const tuft = new Mesh(new SphereGeometry(0.018, 5, 4), dark);
-  tuft.position.y = -0.22;
-  tail.add(tuft);
-  tail.position.set(-0.22, 0.38, 0);
-  tail.rotation.z = -0.25;
+  const tail = new Mesh(new CylinderGeometry(0.008, 0.008, 0.2, 4), hide);
+  tail.position.set(-0.24, 0.24, 0);
+  tail.rotation.z = 0.35;
   body.add(tail);
   cow.add(body);
-  // legs swing from the hip; front-left with back-right, front-right with back-left
+  // legs swing from the top; front-left with back-right, front-right with back-left
   const legs = [
-    [0.15, 0.06, 0],
-    [0.15, -0.06, Math.PI],
-    [-0.15, 0.06, Math.PI],
-    [-0.15, -0.06, 0],
+    [0.17, 0.07, 0],
+    [0.17, -0.07, Math.PI],
+    [-0.17, 0.07, Math.PI],
+    [-0.17, -0.07, 0],
   ].map(([x, z, phase]) => {
     const hip = new Group();
-    const leg = shadowy(new Mesh(new CylinderGeometry(0.022, 0.017, 0.22, 5), hide));
-    leg.position.y = -0.11;
+    const leg = shadowy(new Mesh(new CylinderGeometry(0.025, 0.022, 0.18, 5), hide));
+    leg.position.y = -0.09;
     hip.add(leg);
-    const hoof = new Mesh(new BoxGeometry(0.035, 0.02, 0.035), dark);
-    hoof.position.y = -0.22;
-    hip.add(hoof);
-    hip.position.set(x, 0.24, z);
+    hip.position.set(x, 0.18, z);
     cow.add(hip);
     return { hip, phase };
   });
@@ -766,10 +743,10 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
     tulsis.push(t);
   }
   const cows = [
-    ["#f5efe2", "#b9a8a0", 0.45],
-    ["#c99a6e", "#6b4a3a", -0.55],
-  ].map(([color, muzzle, z], i) => {
-    const c = makeCow(color, muzzle);
+    ["#f5efe2", 0.45],
+    ["#d9b38c", -0.55],
+  ].map(([color, z], i) => {
+    const c = makeCow(color);
     scene.add(c.cow);
     return { ...c, z, x: 0, target: 0, wait: 1 + i * 3, step: 0, walking: 0, yaw: -0.35, min: 0, max: 1, placed: false };
   });
@@ -890,25 +867,22 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
     cam.updateProjectionMatrix();
   };
 
-  // The mouse (lookNow is -0.5…0.5 each way, from the middle of the screen) turns the camera a
-  // little around the temple, so far mountains and near leaves slide apart, and nudges the sun.
+  // The camera never moves. The mouse (lookNow is -0.5…0.5 each way, from the middle of the screen)
+  // only nudges the sun, which turns the light and so the shadows, and slides the clouds a little.
   // It eases there slowly, so nothing swings around.
   const lookWanted = { x: 0, y: 0 };
   const lookNow = { x: 0, y: 0 };
   const placeView = () => {
-    const yaw = lookNow.x * 0.07;
-    const tilt = CAM_TILT - lookNow.y * 0.03;
-    camera.position.set(
-      TARGET.x + CAM_DIST * Math.cos(tilt) * Math.sin(yaw),
-      TARGET.y + CAM_DIST * Math.sin(tilt),
-      TARGET.z + CAM_DIST * Math.cos(tilt) * Math.cos(yaw),
-    );
+    camera.position.set(TARGET.x, TARGET.y + CAM_DIST * Math.sin(CAM_TILT), TARGET.z + CAM_DIST * Math.cos(CAM_TILT));
     camera.lookAt(TARGET);
     sunGroup.position.set(templeX + 1.1 + lookNow.x * 0.8, 1.42 + lookNow.y * 0.18, -6);
     // Light from the upper right and in front; it turns only a few degrees as the sun moves
     sunLight.position.set(4 + lookNow.x * 1.6, 9 + lookNow.y * 0.8, 7);
     sunLight.target.position.set(0, 0, 0);
   };
+
+  // clouds slide gently with the mouse
+  const cloudShift = () => lookNow.x * 0.9;
 
   const applyMood = () => {
     const m = readMood();
@@ -982,12 +956,11 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
       }
       c.cow.position.set(c.x, 0, c.z);
       c.cow.rotation.y = c.yaw;
-      const swing = Math.sin(c.step) * 0.45 * c.walking;
+      const swing = Math.sin(c.step) * 0.35 * c.walking;
       c.legs.forEach(({ hip, phase }) => (hip.rotation.z = phase ? -swing : swing));
-      c.body.position.y = Math.abs(Math.sin(c.step)) * 0.012 * c.walking;
-      const graze = (1 - c.walking) * Math.max(0, Math.sin(t * 0.5 + i * 2));
-      c.head.rotation.z = -0.15 - graze * 0.75 + Math.sin(c.step * 2) * 0.05 * c.walking;
-      c.tail.rotation.x = Math.sin(t * 2 + i) * 0.35;
+      const graze = (1 - c.walking) * Math.max(0, Math.sin(t * 0.6 + i * 2));
+      c.head.rotation.z = -0.5 - graze * 0.5 + c.walking * 0.35; // head down to graze, up to walk
+      c.tail.rotation.x = Math.sin(t * 2 + i) * 0.4;
     });
   };
 
@@ -1021,7 +994,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
         c.x += c.speed * dt;
         const half = c.sprite.scale.x / 2;
         if (c.x - half > viewW / 2 + 1) c.x = -viewW / 2 - half - 1;
-        c.sprite.position.set(c.x, yAt(c.sy, c.z), c.z);
+        c.sprite.position.set(c.x + cloudShift(), yAt(c.sy, c.z), c.z);
       });
       for (let i = 0; i < falling.count; i++) {
         const d = drift[i];
@@ -1042,7 +1015,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
   const placeStill = () => {
     // without animation: cows, clouds and leaves where they would be at the start
     moveCows(0, 0);
-    clouds.forEach((c) => c.sprite.position.set(c.x, yAt(c.sy, c.z), c.z));
+    clouds.forEach((c) => c.sprite.position.set(c.x + cloudShift(), yAt(c.sy, c.z), c.z));
     for (let i = 0; i < falling.count; i++) {
       if (drift[i].fresh) {
         resetLeaf(drift[i], true);
@@ -1084,6 +1057,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
         lookNow.x = lookWanted.x;
         lookNow.y = lookWanted.y;
         placeView();
+        placeStill();
         render();
       }
     },
