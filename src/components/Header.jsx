@@ -91,6 +91,8 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
   const t = LANGS[lang];
   return (
     <header className="sky relative shrink-0 overflow-hidden">
+      {/* stars, only seen in the cosmic mood */}
+      <div aria-hidden="true" className="stars pointer-events-none absolute inset-0" />
       {/* sun and its slowly turning rays, behind the temple */}
       <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-[-3.5rem] size-64 lg:-top-28 lg:left-[-2rem] lg:size-80">
         <div className="sun-rays absolute inset-0 rounded-full" />
@@ -102,11 +104,11 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
           <TempleScene className="-mb-2.5 h-16 w-14 shrink-0 overflow-visible lg:h-24 lg:w-20 short:h-11 short:w-10" />
           <div className="min-w-0 pb-0.5">
             {/* Phones get the short name so it is never cut off */}
-            <h1 className="font-title text-lg font-bold leading-tight text-rose-900 sm:truncate sm:text-xl lg:text-[1.75rem]">
+            <h1 className="font-title sky-ink text-lg font-bold leading-tight sm:truncate sm:text-xl lg:text-[1.75rem]">
               <span className="sm:hidden">{t.shortTitle}</span>
               <span className="hidden sm:inline">{t.title}</span>
             </h1>
-            <p className="font-scripture hidden truncate text-xs leading-tight text-amber-900 sm:block sm:text-sm short:hidden">
+            <p className="font-scripture sky-ink-soft hidden truncate text-xs leading-tight sm:block sm:text-sm short:hidden">
               <span className="font-om" aria-hidden="true">
                 ॐ{" "}
               </span>

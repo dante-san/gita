@@ -1,5 +1,6 @@
 import { LANGS, DEFAULT_LANG } from "../constants/i18n";
 import { TOTAL_CHAPTERS, verseCount } from "../constants/gitaData";
+import { BASE_PATH } from "../constants/site";
 
 const LANG_KEY = "gita-lang";
 
@@ -35,9 +36,10 @@ export const saveLang = (lang) => {
   }
 };
 
-// "#/odia/2/47" -> { lang: "odia", chapter: 2, verse: 47 }
-export const parseHash = (hash) => {
-  const [lang, ch, v] = hash.replace(/^#\/?/, "").split("/");
+// Every verse has its own page address: /gita/odia/2/47/
+// "/gita/odia/2/47/" -> { lang: "odia", chapter: 2, verse: 47 }
+export const parsePath = (pathname) => {
+  const [lang, ch, v] = pathname.slice(BASE_PATH.length - 1).replace(/^\/+/, "").split("/");
   const chapter = Number(ch);
   const verse = Number(v);
   const validChapter = Number.isInteger(chapter) && chapter >= 1 && chapter <= TOTAL_CHAPTERS;
@@ -49,12 +51,34 @@ export const parseHash = (hash) => {
   };
 };
 
-export const buildHash = ({ lang, chapter, verse }) =>
-  chapter && verse ? `#/${lang}/${chapter}/${verse}` : `#/${lang}`;
+export const buildPath = ({ lang, chapter, verse }) =>
+  chapter && verse ? `${BASE_PATH}${lang}/${chapter}/${verse}/` : `${BASE_PATH}${lang}/`;
 
-export const navigate = (route) => {
-  const hash = buildHash(route);
-  if (window.location.hash !== hash) window.location.hash = hash;
+// Moving to another verse changes the address without reloading the page
+const NAV_EVENT = "gita:navigate";
+
+export const navigate = (route, { replace = false } = {}) => {
+  const path = buildPath(route);
+  if (window.location.pathname === path) return;
+  window.history[replace ? "replaceState" : "pushState"](null, "", path);
+  window.dispatchEvent(new Event(NAV_EVENT));
+};
+
+export const subscribeRoute = (cb) => {
+  window.addEventListener("popstate", cb);
+  window.addEventListener(NAV_EVENT, cb);
+  return () => {
+    window.removeEventListener("popstate", cb);
+    window.removeEventListener(NAV_EVENT, cb);
+  };
+};
+
+// Old shared links looked like /gita/#/odia/2/47: move them to the new address
+export const upgradeOldLink = () => {
+  const { hash } = window.location;
+  if (!hash.startsWith("#/")) return;
+  const [lang, chapter, verse] = hash.slice(2).split("/");
+  window.history.replaceState(null, "", buildPath({ lang: LANGS[lang] ? lang : savedLang(), chapter: Number(chapter) || null, verse: Number(verse) || null }));
 };
 
 // Next/previous verse, skipping over combined verses (e.g. 1.16–18) and

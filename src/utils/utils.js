@@ -1,4 +1,4 @@
-import { LANGS } from "../constants/i18n";
+import { LANGS } from "../constants/i18n.js";
 
 // 47 -> "୪୭" (Odia) or "౪౭" (Telugu)
 export const toNativeDigits = (n, lang) => {

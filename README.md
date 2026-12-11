@@ -30,7 +30,15 @@ Live site: https://dante-san.github.io/gita/
   about the Gita" message. Obvious bad words are turned away in the browser without calling the AI.
   If someone writes that they want to hurt themselves, they get a caring message with the free
   Tele-MANAS helpline (14416) instead.
-- The page address keeps your place, e.g. `#/odia/2/47`, so links can be shared and the back button
+- **Every verse has its own page**, e.g. `/gita/odia/2/47/`. `npm run build` writes all ~2,100 pages
+  (`scripts/prerender.mjs`) with their own title, description and share details, so Google can find
+  each verse and the text shows before the app has loaded. Old `#/odia/2/47` links still work.
+  To get listed on Google faster, add `https://dante-san.github.io/gita/sitemap.xml` in Google Search
+  Console.
+- **Each verse has a mood** (sorrow, battle, knowledge, peace, devotion, glory, cosmic, letting go)
+  and the sky, sun or stars and accents take on its colours. Moods are in `src/constants/moodTags.js`
+  (made once with `node scripts/tag-moods.mjs`, free to edit); colours are in `src/constants/moods.js`.
+- The page address keeps your place, so links can be shared and the back button
   works. With no verse in the address, the app opens the last verse you read; a first-time visitor
   starts at 2.47, with a link to start from 1.1 instead. The first visit also picks the language from
   the browser's language (Odia if it can't tell). Left and right arrow keys go to the previous and

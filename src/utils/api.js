@@ -30,3 +30,11 @@ export const getVerse = async (lang, chapter, verse) => {
 export const prefetchChapter = (lang, chapter) => {
   getChapter(lang, chapter).catch(() => {});
 };
+
+// Each verse page carries its own verse (window.__GITA__, written by scripts/prerender.mjs),
+// so the first screen shows it straight away instead of a "loading" message.
+export const preloadedVerse = (lang, chapter, verse) => {
+  const pre = typeof window !== "undefined" ? window.__GITA__ : null;
+  if (!pre || pre.lang !== lang || pre.entry.chapter !== chapter || !pre.entry.verse_no.includes(verse)) return null;
+  return pre.entry;
+};

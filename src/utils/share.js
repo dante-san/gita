@@ -1,14 +1,15 @@
 import toast from "react-hot-toast";
 import { LANGS } from "../constants/i18n";
 import { formatVerse, formatVerseNo } from "./utils";
-import { buildHash } from "./route";
+import { buildPath } from "./route";
+import { SITE_ORIGIN } from "../constants/site";
 
 // Share a verse through the phone's own share menu (WhatsApp etc.); on computers without
 // one, copy the text and link instead.
 export const shareVerse = async (lang, entry) => {
   const t = LANGS[lang];
   const ref = `${t.chapter} ${formatVerseNo(entry.chapter, lang)} · ${t.verse} ${formatVerseNo(entry.verse_no, lang)}`;
-  const url = `${window.location.origin}${window.location.pathname}${buildHash({ lang, chapter: entry.chapter, verse: entry.verse_no[0] })}`;
+  const url = `${SITE_ORIGIN}${buildPath({ lang, chapter: entry.chapter, verse: entry.verse_no[0] })}`;
   const verse = t.hasVerseText ? formatVerse(entry.verse) : "";
   const text = [`${t.title} – ${ref}`, verse, entry.translation].filter(Boolean).join("\n\n");
 

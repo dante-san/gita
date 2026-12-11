@@ -296,8 +296,8 @@ const VerseCard = ({
         aria-label={`${t.verse} ${last} / ${total}`}
       >
         <div
-          className="h-full origin-left bg-gradient-to-r from-amber-500 via-orange-500 to-rose-700 transition-transform duration-500 ease-out"
-          style={{ transform: `scaleX(${last / total})` }}
+          className="h-full origin-left transition-transform duration-500 ease-out"
+          style={{ transform: `scaleX(${last / total})`, background: "linear-gradient(90deg, var(--accent), #be123c)" }}
         />
       </div>
     </article>

@@ -7,20 +7,17 @@ import AskAi from "./components/AskAi";
 import { Retry, Spinner } from "./components/Icons";
 import { LANGS } from "./constants/i18n";
 import { TOTAL_CHAPTERS } from "./constants/gitaData";
-import { getVerse, prefetchChapter } from "./utils/api";
-import { FIRST_VERSE, firstVisit, navigate, nextPosition, parseHash, prevPosition, saveLang, savedPosition, savePosition } from "./utils/route";
+import { getVerse, prefetchChapter, preloadedVerse } from "./utils/api";
+import { moodOf, moodVars } from "./constants/moods";
+import { FIRST_VERSE, firstVisit, navigate, nextPosition, parsePath, prevPosition, saveLang, savedPosition, savePosition, subscribeRoute } from "./utils/route";
 import { shareVerse } from "./utils/share";
 import { useKeepPlaying } from "./utils/useKeepPlaying";
 import { useSwipe } from "./utils/useSwipe";
 import { useTextSize } from "./utils/useTextSize";
 import { visibleTab } from "./utils/tabs";
 
-// The URL hash (#/odia/2/47) says what is shown, so links can be shared and the back button works.
-const subscribeHash = (cb) => {
-  window.addEventListener("hashchange", cb);
-  return () => window.removeEventListener("hashchange", cb);
-};
-const getHash = () => window.location.hash;
+// The page address (/gita/odia/2/47/) says what is shown, so links can be shared and the back button works.
+const getPath = () => window.location.pathname;
 
 // Which way the new verse should slide in
 const enterFrom = (before, after) => {
@@ -31,8 +28,8 @@ const enterFrom = (before, after) => {
 };
 
 const App = () => {
-  const hash = useSyncExternalStore(subscribeHash, getHash);
-  const route = parseHash(hash);
+  const path = useSyncExternalStore(subscribeRoute, getPath);
+  const route = parsePath(path);
   const lang = route.lang;
   // No verse in the link: open the last verse read (or 1.1 on a first visit)
   const { chapter, verse } = route.chapter ? route : savedPosition();
@@ -40,7 +37,10 @@ const App = () => {
   const textSize = useTextSize();
 
   const key = `${lang}/${chapter}/${verse}`;
-  const [result, setResult] = useState({ key: null, entry: null, error: null, enter: "" });
+  const [result, setResult] = useState(() => {
+    const entry = preloadedVerse(lang, chapter, verse);
+    return entry ? { key, entry, error: null, enter: "enter-up" } : { key: null, entry: null, error: null, enter: "" };
+  });
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState("translation");
   const shownRef = useRef(null);
@@ -56,6 +56,8 @@ const App = () => {
         setResult({ key, entry, error: null, enter: enterFrom(shownRef.current, entry) });
         shownRef.current = entry;
         savePosition(chapter, verse);
+        // An address without a verse (/gita/ or /gita/odia/) becomes the verse's own address
+        if (!route.chapter) navigate({ lang, chapter, verse }, { replace: true });
         // Get the neighbouring chapters ready so crossing into them has no wait
         if (chapter < TOTAL_CHAPTERS) prefetchChapter(lang, chapter + 1);
         if (chapter > 1) prefetchChapter(lang, chapter - 1);
@@ -70,6 +72,8 @@ const App = () => {
     return () => {
       cancelled = true;
     };
+    // route.chapter only matters for the first load of an address without a verse
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, lang, chapter, verse, attempt]);
 
   const loading = result.key !== key;
@@ -116,6 +120,15 @@ const App = () => {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [entry, lang]);
+
+  // The page takes on the colours of the verse's mood
+  const mood = entry ? moodOf(entry.chapter, entry.verse_no[0]) : null;
+  useEffect(() => {
+    if (!mood) return;
+    const root = document.documentElement;
+    for (const [name, value] of Object.entries(moodVars(mood))) root.style.setProperty(name, value);
+    root.dataset.mood = mood;
+  }, [mood]);
 
   useEffect(() => {
     document.documentElement.lang = t.code;
