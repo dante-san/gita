@@ -130,6 +130,18 @@ html:lang(en) body {
     radial-gradient(40rem 30rem at 100% 100%, rgba(244, 114, 182, 0.1), transparent 70%),
     radial-gradient(40rem 30rem at 0% 100%, rgba(249, 115, 22, 0.1), transparent 70%);
 }
+/* Behind everything: a faint jhoti of lotuses, dotted rings and small flowers, in the mood's colour */
+.page-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--accent);
+  opacity: 0.075;
+  -webkit-mask: url("./assets/patterns/jhoti.svg") 0 0 / 120px 120px repeat;
+  mask: url("./assets/patterns/jhoti.svg") 0 0 / 120px 120px repeat;
+}
 .om-watermark {
   position: fixed;
   right: -4rem;
@@ -227,25 +239,56 @@ html:lang(en) body {
     0 0 14px color-mix(in srgb, var(--sky-2) 80%, transparent);
 }
 
-/* A thin festive border of little saffron and red triangles, like a toran */
+/* Sari border across the top of the verse card, after Sambalpuri and Bomkai saris of Odisha:
+   a red band with little woven flowers, and stepped temple spires (phoda kumbha) hanging below it
+   in the mood's colour */
 .toran {
+  position: relative;
+  height: 19px;
+  background: linear-gradient(90deg, var(--kumkum), #c2410c 50%, var(--kumkum)) top / 100% 10px no-repeat;
+  box-shadow: inset 0 1px 0 rgb(253 230 138 / 0.55);
+}
+.toran::before,
+.toran::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
   height: 10px;
-  background:
-    linear-gradient(90deg, var(--kumkum), #d9480f, var(--kumkum)) top / 100% 3px no-repeat,
-    conic-gradient(from 135deg at 50% 0, var(--accent) 90deg, transparent 0) 0 3px / 14px 7px repeat-x;
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+  -webkit-mask-size: 24px 10px;
+  mask-size: 24px 10px;
+}
+.toran::before {
+  top: 9.5px;
+  background: var(--accent);
+  -webkit-mask-image: url("./assets/patterns/kumbha.svg");
+  mask-image: url("./assets/patterns/kumbha.svg");
+}
+.toran::after {
+  top: 0;
+  background: #fde9c4;
+  opacity: 0.9;
+  -webkit-mask-image: url("./assets/patterns/phula.svg");
+  mask-image: url("./assets/patterns/phula.svg");
 }
 
-/* Cards */
+/* Cards: jhoti corners (the rice-paste floor drawings of Odisha) under the sari border */
 .card {
-  background: linear-gradient(180deg, #fffdf8, var(--tint));
+  background:
+    url("./assets/patterns/jhoti-corner-l.svg") left 0 top 19px / 80px 80px no-repeat,
+    url("./assets/patterns/jhoti-corner-r.svg") right 0 top 19px / 80px 80px no-repeat,
+    linear-gradient(180deg, #fffdf8, var(--tint));
   border: 1px solid rgba(217, 158, 72, 0.55);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.9) inset,
     0 10px 30px -12px rgba(124, 45, 18, 0.25),
     0 2px 6px -2px rgba(124, 45, 18, 0.12);
 }
+/* Reading boxes: faint ikat diamonds, like a woven Sambalpuri body */
 .panel {
-  background: #fffdf9;
+  background: url("./assets/patterns/ikat.svg") 0 0 / 36px 36px, #fffdf9;
   border: 1px solid rgba(217, 158, 72, 0.45);
   box-shadow: 0 6px 20px -12px rgba(124, 45, 18, 0.25);
 }
