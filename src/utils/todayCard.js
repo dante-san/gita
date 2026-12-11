@@ -352,10 +352,30 @@ function drawMeaning(g, { meaning, textFont, px, py, pw, ph, inner, pal }) {
   g.fillText("”", px + pw - 70, py + ph - 20);
 }
 
+// The shloka as half-verse lines: a line that does not end in a danda (। ॥ |) is the first quarter
+// of a half-verse, so the next line joins it. The speaker's line ("… uvaca") stays alone.
+const halfVerses = (shloka) =>
+  shloka
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .reduce((out, l) => {
+      const last = out[out.length - 1];
+      const open = last && !/[।॥|][\s\p{N}।॥|]*$/u.test(last) && !/(वाच|ବାଚ|వాచ)\s*$/u.test(last);
+      if (open) out[out.length - 1] = `${last} ${l}`;
+      else out.push(l);
+      return out;
+    }, []);
+
 // v2 – Shloka card: the shloka in warm gold, a small ornament, then the meaning in white. Both
-// shrink together until they fit; a very long meaning is cut with "…".
-function drawShlokaAndMeaning(g, { shloka, shlokaFont, meaning, textFont, py, ph, inner, pal }) {
+// shrink together until they fit; a very long meaning is cut with "…". Each line of the shloka
+// stays on one line: its size is cut down until the longest line fits the width.
+function drawShlokaAndMeaning(g, { shloka, shlokaFont, meaning, textFont, py, ph, pw, inner, pal }) {
   const room = ph - 130;
+  const sLinesAll = halfVerses(shloka);
+  g.font = `600 100px ${shlokaFont}`;
+  const widest = Math.max(1, ...sLinesAll.map((l) => g.measureText(l).width));
+  const sMax = Math.floor((100 * (pw - 70)) / widest); // the largest size at which every line fits
   const GAP = 84; // ornament between the two
   let scale = 1;
   let sScale = 1; // the shloka alone shrinks further when it is very long (several verses together)
@@ -364,10 +384,9 @@ function drawShlokaAndMeaning(g, { shloka, shlokaFont, meaning, textFont, py, ph
   let sSize;
   let mSize;
   const measure = () => {
-    sSize = Math.round(46 * scale * sScale);
+    sSize = Math.min(Math.round(46 * scale * sScale), sMax);
     mSize = Math.round(42 * scale);
-    g.font = `600 ${sSize}px ${shlokaFont}`;
-    sLines = shloka.split("\n").flatMap((l) => wrap(g, l, inner));
+    sLines = sLinesAll;
     g.font = `500 ${mSize}px ${textFont}`;
     mLines = wrap(g, meaning, inner);
     return sLines.length * sSize * 1.6 + GAP + mLines.length * mSize * 1.45;
