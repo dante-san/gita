@@ -26,3 +26,6 @@ dist-ssr
 .env.*
 
 !.env.example
+
+# Built by scripts/search-index.mjs
+public/data/*/index.json

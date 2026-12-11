@@ -1,0 +1,15 @@
+{
+  "name": "Bhagavad Gita – Odia, Telugu, English",
+  "short_name": "Gita",
+  "description": "Read and listen to the Bhagavad Gita in Odia, Telugu and English, even without internet.",
+  "start_url": "/gita/",
+  "scope": "/gita/",
+  "display": "standalone",
+  "background_color": "#fffaf1",
+  "theme_color": "#ea580c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

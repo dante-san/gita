@@ -55,6 +55,23 @@ Live site: https://dante-san.github.io/gita/
   the browser's language (Odia if it can't tell). Left and right arrow keys go to the previous and
   next verse.
 - The AI chat stays when you move to another verse, with a small heading for each verse's questions.
+- **Search** (magnifier button): finds words in the meaning, word meanings and verse text of the
+  current language, or jumps straight to a number like `2.47` (Odia/Telugu digits work too). The
+  search file `public/data/<lang>/index.json` is made by `scripts/search-index.mjs` on every
+  `npm run dev` / `npm run build` and loaded only when search is opened.
+- **Verse of the day**: same verse for everyone on a given day. The search sheet shows it with a
+  colourful 1080×1350 picture (`src/utils/todayCard.js`) to share or save. A red dot on the
+  magnifier means today's verse is not seen yet.
+- **Saved verses**: the bookmark button on a verse keeps it on this device (no sign-in); the list is
+  in the search sheet.
+- **Offline**: `public/sw.js` keeps pages and verses you open. "Keep the whole Gita on this phone"
+  downloads all 18 chapters of the current language. The site can be installed as an app
+  (`public/manifest.webmanifest`, icons in `public/icons/`).
+- **Older phones**: the 3D header runs a lighter version on phones and weak computers (30 frames a
+  second, sharper-but-cheaper pixels, fewer leaves and grass), slows to 12 frames a second after 45
+  seconds untouched, stops when scrolled away, and is skipped on very slow internet or Data Saver.
+  If a device still can't keep up, it switches to the drawn temple. Add `?scene=keep` to an address
+  to turn this off for testing.
 
 ## Run locally
 

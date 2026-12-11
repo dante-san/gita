@@ -3,7 +3,9 @@ import { LANGS } from "../constants/i18n";
 import { verseCount } from "../constants/gitaData";
 import { formatVerse, formatVerseNo, toNativeDigits } from "../utils/utils";
 import { useVerseAudio } from "../utils/useVerseAudio";
-import { ChevronLeft, ChevronRight, Pause, Play, PlayAll, Share, Spinner } from "./Icons";
+import { ChevronLeft, ChevronRight, Pause, Play, PlayAll, Share, Spinner, Bookmark } from "./Icons";
+import { toggleSaved, useSaved, verseKey } from "../utils/library";
+import toast from "react-hot-toast";
 
 const navBtn =
   "group inline-flex h-11 shrink-0 items-center justify-center gap-1 rounded-full border border-rose-800/25 bg-white/80 px-2.5 text-rose-800 shadow-sm cursor-pointer " +
@@ -182,6 +184,26 @@ const sideBtn =
   "transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 focus-visible:ring-offset-1";
 
 // App keys this by verse (not language), so the audio keeps going when the language changes.
+// Save this verse (kept on this phone; listed in the search sheet)
+const SaveButton = ({ t, entry }) => {
+  const id = verseKey(entry.chapter, entry.verse_no);
+  const isSaved = useSaved().includes(id);
+  return (
+    <button
+      onClick={() => {
+        toggleSaved(id);
+        if (!isSaved) toast.success(t.saved, { id: "saved" });
+      }}
+      aria-pressed={isSaved}
+      aria-label={isSaved ? t.unsave : t.save}
+      title={isSaved ? t.unsave : t.save}
+      className={`${sideBtn} ${isSaved ? "border-rose-700 bg-rose-50 text-rose-700" : "border-amber-700/30 bg-white/80 text-rose-800"} hover:bg-amber-100`}
+    >
+      <Bookmark className="size-4" filled={isSaved} />
+    </button>
+  );
+};
+
 const VerseCard = ({
   lang,
   entry,
@@ -265,12 +287,13 @@ const VerseCard = ({
       </div>
 
       {/* Play button in the middle: share to its left, "keep playing" and the "reciting" sign to its right */}
-      <div className={`relative grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pb-2.5 pt-1 sm:gap-3 short:hidden ${phoneHide}`}>
-        <span className="flex min-w-0 items-center justify-end gap-3">
+      <div className={`relative flex items-center justify-center gap-2 px-3 pb-2.5 pt-1 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-3 short:hidden ${phoneHide}`}>
+        <span className="flex min-w-0 items-center justify-end gap-2 sm:gap-3">
           {entry.audio_link && <RecitingBadge t={t} playing={playing} />}
           <button onClick={onShare} aria-label={t.share} title={t.share} className={`${sideBtn} border-amber-700/30 bg-white/80 text-rose-800 hover:bg-amber-100`}>
             <Share className="size-4" />
           </button>
+          <SaveButton t={t} entry={entry} />
         </span>
         {entry.audio_link && <AudioControl audio={audio} t={t} lang={lang} />}
         <span className="flex min-w-0 items-center gap-3">

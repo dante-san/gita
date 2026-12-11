@@ -1,7 +1,11 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { LANGS } from "../constants/i18n";
 import VersePicker from "./VersePicker";
 import TempleScene from "./TempleScene";
+import { Search } from "./Icons";
+import { useTodaySeen } from "../utils/library";
+
+const FindSheet = lazy(() => import("./FindSheet"));
 
 // If the 3D code can't be loaded (bad connection), fall back to the drawn temple
 const LoadFailed = ({ onFail }) => {
@@ -16,6 +20,8 @@ const canShow3D = () => {
   if (typeof window === "undefined") return false;
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
   if (navigator.connection?.saveData) return false;
+  if (/(^|-)2g$/.test(navigator.connection?.effectiveType || "")) return false; // very slow internet: skip the 140 KB
+  if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) return false;
   if (navigator.deviceMemory && navigator.deviceMemory < 4) return false;
   try {
     const c = document.createElement("canvas");
@@ -129,6 +135,8 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
   const scene = useHeaderScene();
   const flat = scene.mode === "flat";
   const templeRef = useRef(null);
+  const [finding, setFinding] = useState(false);
+  const closeFind = useCallback(() => setFinding(false), []);
   return (
     <header className={`sky relative shrink-0 overflow-hidden lg:min-h-[8.5rem] short:min-h-0 ${flat ? "" : "is-3d"}`}>
       {/* stars, only seen in the cosmic mood */}
@@ -168,20 +176,44 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
           </div>
         </div>
 
-        <VersePicker
-          lang={lang}
-          chapter={chapter}
-          verse={verse}
-          onPick={onPick}
-          className="order-last w-full lg:order-none lg:w-[28rem] short:order-none short:w-auto short:flex-[2]"
-        />
+        {/* On phones the search button sits at the end of the chapter and verse row */}
+        <div className="order-last flex w-full items-center gap-2 lg:order-none lg:w-[28rem] short:order-none short:w-auto short:flex-[2]">
+          <VersePicker lang={lang} chapter={chapter} verse={verse} onPick={onPick} className="min-w-0 flex-1" />
+          <span className="sm:hidden">
+            <FindButton t={t} onOpen={() => setFinding(true)} />
+          </span>
+        </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          <span className="hidden sm:block">
+            <FindButton t={t} onOpen={() => setFinding(true)} />
+          </span>
           <TextSize t={t} textSize={textSize} />
           <LanguageSwitch lang={lang} onChange={onLangChange} />
         </div>
       </div>
+      {finding && (
+        <Suspense fallback={null}>
+          <FindSheet lang={lang} onClose={closeFind} onGo={onPick} />
+        </Suspense>
+      )}
     </header>
+  );
+};
+
+// Search, saved verses and the verse of the day. A small dot shows until today's verse is opened.
+const FindButton = ({ t, onOpen }) => {
+  const seen = useTodaySeen();
+  return (
+    <button
+      onClick={onOpen}
+      aria-label={seen ? t.findTitle : `${t.findTitle} · ${t.today}`}
+      title={t.findTitle}
+      className={`${pill} relative grid size-10 place-items-center border border-amber-700/30 bg-white/80 px-0 text-rose-900 shadow-sm hover:bg-amber-100`}
+    >
+      <Search className="size-5" />
+      {!seen && <span aria-hidden="true" className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-rose-600 ring-2 ring-white" />}
+    </button>
   );
 };
 

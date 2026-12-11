@@ -4,8 +4,10 @@ import './fonts.css'
 import './index.css'
 import App from './App.jsx'
 import { upgradeOldLink } from './utils/route'
+import { startOffline } from './utils/offline'
 
 upgradeOldLink()
+startOffline()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

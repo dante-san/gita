@@ -434,3 +434,27 @@ html:lang(en) body {
     transition: none;
   }
 }
+
+/* Search sheet: slides up on phones, fades in on big screens */
+.sheet-in {
+  animation: sheet-in 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+/* Verse of the day: a rich, glowing card */
+.today-card {
+  background:
+    radial-gradient(28rem 18rem at 10% 0%, rgb(255 122 24 / 0.75), transparent 60%),
+    radial-gradient(24rem 18rem at 100% 100%, rgb(123 92 255 / 0.55), transparent 60%),
+    radial-gradient(20rem 14rem at 80% 10%, rgb(255 61 127 / 0.5), transparent 60%),
+    linear-gradient(135deg, #2a0a2e, #7a1f3d 55%, #2b2d7c);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in {
+    animation: none;
+  }
+}
