@@ -1,4 +1,4 @@
-Verse data copied from https://github.com/naveennamani/gita-api-vercel
+Odia and Telugu verse data copied from https://github.com/naveennamani/gita-api-vercel
 Text and commentary: Swami Mukundananda, https://www.holy-bhagavad-gita.org
 
 MIT License
@@ -22,3 +22,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+----
+
+English data from https://github.com/gita/gita (released into the public domain, Unlicense).
+English translation and commentary: Swami Sivananda. Word meanings from the same data set.

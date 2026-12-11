@@ -3,6 +3,7 @@ export const chaptersData = {
     {
       number: 1,
       name: "Arjuna Vishada Yoga",
+      nameEnglish: "Arjuna's Dilemma",
       nameOdia: "ଅର୍ଜୁନ ବିଷାଦ ଯୋଗ",
       nameTelugu: "అర్జున విషాద యోగము",
       verses: 47,
@@ -10,6 +11,7 @@ export const chaptersData = {
     {
       number: 2,
       name: "Sankhya Yoga",
+      nameEnglish: "Transcendental Knowledge",
       nameOdia: "ସାଂଖ୍ୟ ଯୋଗ",
       nameTelugu: "సాంఖ్య యోగము",
       verses: 72,
@@ -17,6 +19,7 @@ export const chaptersData = {
     {
       number: 3,
       name: "Karma Yoga",
+      nameEnglish: "Path of Selfless Service",
       nameOdia: "କର୍ମ ଯୋଗ",
       nameTelugu: "కర్మ యోగము",
       verses: 43,
@@ -24,6 +27,7 @@ export const chaptersData = {
     {
       number: 4,
       name: "Jnana Karma Sanyasa Yoga",
+      nameEnglish: "Path of Knowledge and the Disciplines of Action",
       nameOdia: "ଜ୍ଞାନ କର୍ମ ସନ୍ୟାସ ଯୋଗ",
       nameTelugu: "జ్ఞాన, కర్మ, సన్న్యాస యోగము",
       verses: 42,
@@ -31,6 +35,7 @@ export const chaptersData = {
     {
       number: 5,
       name: "Karma Sanyasa Yoga",
+      nameEnglish: "Path of Renunciation",
       nameOdia: "କର୍ମ ସନ୍ୟାସ ଯୋଗ",
       nameTelugu: "కర్మ సన్యాస యోగము",
       verses: 29,
@@ -38,6 +43,7 @@ export const chaptersData = {
     {
       number: 6,
       name: "Dhyana Yoga",
+      nameEnglish: "Path of Meditation",
       nameOdia: "ଧ୍ୟାନ ଯୋଗ",
       nameTelugu: "ధ్యాన యోగము",
       verses: 47,
@@ -45,6 +51,7 @@ export const chaptersData = {
     {
       number: 7,
       name: "Jnana Vijnana Yoga",
+      nameEnglish: "Self-Knowledge and Enlightenment",
       nameOdia: "ଜ୍ଞାନ ବିଜ୍ଞାନ ଯୋଗ",
       nameTelugu: "జ్ఞాన విజ్ఞాన యోగము",
       verses: 30,
@@ -52,6 +59,7 @@ export const chaptersData = {
     {
       number: 8,
       name: "Aksara Brahma Yoga",
+      nameEnglish: "Path of the Eternal God",
       nameOdia: "ଅକ୍ଷର ବ୍ରହ୍ମ ଯୋଗ",
       nameTelugu: "అక్షర బ్రహ్మ యోగము",
       verses: 28,
@@ -59,6 +67,7 @@ export const chaptersData = {
     {
       number: 9,
       name: "Raja Vidya Raja Guhya Yoga",
+      nameEnglish: "Yoga through the King of Sciences",
       nameOdia: "ରାଜ ବିଦ୍ୟା ରାଜ ଗୁହ୍ୟ ଯୋଗ",
       nameTelugu: "రాజ విద్యా యోగము",
       verses: 34,
@@ -66,6 +75,7 @@ export const chaptersData = {
     {
       number: 10,
       name: "Vibhuti Yoga",
+      nameEnglish: "Yoga through Appreciating the Infinite Opulences of God",
       nameOdia: "ବିଭୂତି ଯୋଗ",
       nameTelugu: "విభూతి యోగము",
       verses: 42,
@@ -73,6 +83,7 @@ export const chaptersData = {
     {
       number: 11,
       name: "Visvarupa Darsana Yoga",
+      nameEnglish: "Yoga through Beholding the Cosmic Form of God",
       nameOdia: "ବିଶ୍ୱରୂପ ଦର୍ଶନ ଯୋଗ",
       nameTelugu: "విశ్వ రూప దర్శన యోగము",
       verses: 55,
@@ -80,6 +91,7 @@ export const chaptersData = {
     {
       number: 12,
       name: "Bhakti Yoga",
+      nameEnglish: "The Yoga of Devotion",
       nameOdia: "ଭକ୍ତି ଯୋଗ",
       nameTelugu: "భక్తి యోగము",
       verses: 20,
@@ -87,6 +99,7 @@ export const chaptersData = {
     {
       number: 13,
       name: "Ksetra Ksetrajna Vibhaga Yoga",
+      nameEnglish: "Yoga through Distinguishing the Field and the Knower of the Field",
       nameOdia: "କ୍ଷେତ୍ର କ୍ଷେତ୍ରଜ୍ଞ ବିଭାଗ ଯୋଗ",
       nameTelugu: "క్షేత్ర క్షేత్రజ్ఞ విభాగ యోగము",
       verses: 35,
@@ -94,6 +107,7 @@ export const chaptersData = {
     {
       number: 14,
       name: "Gunatraya Vibhaga Yoga",
+      nameEnglish: "Yoga through Understanding the Three Modes of Material Nature",
       nameOdia: "ଗୁଣତ୍ରୟ ବିଭାଗ ଯୋଗ",
       nameTelugu: "గుణత్రయ విభాగ యోగము",
       verses: 27,
@@ -101,6 +115,7 @@ export const chaptersData = {
     {
       number: 15,
       name: "Purusottama Yoga",
+      nameEnglish: "The Yoga of the Supreme Divine Personality",
       nameOdia: "ପୁରୁଷୋତ୍ତମ ଯୋଗ",
       nameTelugu: "పురుషోత్తమ యోగము",
       verses: 20,
@@ -108,6 +123,7 @@ export const chaptersData = {
     {
       number: 16,
       name: "Daivasura Sampad Vibhaga Yoga",
+      nameEnglish: "Yoga through Discerning the Divine and Demoniac Natures",
       nameOdia: "ଦୈବାସୁର ସମ୍ପଦ ବିଭାଗ ଯୋଗ",
       nameTelugu: "దైవాసుర సంపద్విభాగ యోగము",
       verses: 24,
@@ -115,6 +131,7 @@ export const chaptersData = {
     {
       number: 17,
       name: "Sraddhatraya Vibhaga Yoga",
+      nameEnglish: "Yoga through Discerning the Three Divisions of Faith",
       nameOdia: "ଶ୍ରଦ୍ଧାତ୍ରୟ ବିଭାଗ ଯୋଗ",
       nameTelugu: "శ్రద్ధా త్రయ విభాగ యోగము",
       verses: 28,
@@ -122,6 +139,7 @@ export const chaptersData = {
     {
       number: 18,
       name: "Moksa Sannyasa Yoga",
+      nameEnglish: "Yoga through the Perfection of Renunciation and Surrender",
       nameOdia: "ମୋକ୍ଷ ସନ୍ନ୍ୟାସ ଯୋଗ",
       nameTelugu: "మోక్ష సన్యాస యోగము",
       verses: 78,
