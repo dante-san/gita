@@ -54,6 +54,8 @@ export async function keepWholeGita(lang, onProgress) {
   const cache = await caches.open(DATA_CACHE);
   const base = `${import.meta.env.BASE_URL}data/${lang}/`;
   const urls = [...Array.from({ length: 18 }, (_, i) => `${base}${i + 1}.json`), `${base}index.json`];
+  // English share pictures show the shloka in Devanagari from here
+  if (lang === "english") urls.push(`${import.meta.env.BASE_URL}data/sanskrit.json`);
   let done = 0;
   for (const url of urls) {
     const res = await fetch(url, { cache: "no-cache" });

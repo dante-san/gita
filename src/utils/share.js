@@ -5,7 +5,7 @@ import { buildPath } from "./route";
 import { SITE_ORIGIN } from "../constants/site";
 
 // The verse as a share-picture row; the picture code loads only when someone goes to share
-const asRow = (entry) => ({ chapter: entry.chapter, verseNo: entry.verse_no, meaning: entry.translation });
+const asRow = (entry) => ({ chapter: entry.chapter, verseNo: entry.verse_no, meaning: entry.translation, text: (entry.verse || []).join("\n") });
 const pictureCode = () => import("./versePicture");
 
 // Start making the picture as soon as a finger or mouse reaches the share button, so it is

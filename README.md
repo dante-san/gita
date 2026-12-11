@@ -63,6 +63,11 @@ Live site: https://dante-san.github.io/gita/
   colourful 1080×1350 picture of the verse being read (`src/utils/todayCard.js`, made by
   `src/utils/versePicture.js`) with the verse's link as the caption. Computers that can't share
   pictures save it and copy the link. Each verse always gets the same colours.
+  Two picture styles, switched by `SHARE_PICTURE` in `src/constants/site.js`:
+  - `"v1"` – **Meaning card**: the meaning alone, large.
+  - `"v2"` – **Shloka card** (the default): the shloka above the meaning. Odia and Telugu show it
+    in their own script; English shows it in Devanagari, from `public/data/sanskrit.json`, made from
+    the Telugu text by `scripts/search-index.mjs`.
 - **Verse of the day**: same verse for everyone on a given day, linked under the picture in the
   search sheet. A red dot on the magnifier means today's verse is not seen yet.
 - **Saved verses**: the bookmark button on a verse keeps it on this device (no sign-in); the list is

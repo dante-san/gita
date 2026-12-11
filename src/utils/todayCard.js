@@ -38,6 +38,13 @@ const hexA = (hex, a) => {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
 
+// mix a colour with white (0 = the colour, 1 = white)
+const lighten = (hex, k) => {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (v) => Math.round(v + (255 - v) * k);
+  return `rgb(${ch((n >> 16) & 255)},${ch((n >> 8) & 255)},${ch(n & 255)})`;
+};
+
 function background(g, pal, rnd) {
   const [deep, mid, glow, glow2, hi] = pal;
   const base = g.createLinearGradient(0, 0, W, H);
@@ -220,14 +227,17 @@ const wrap = (g, text, maxWidth) => {
  * row: { chapter, verseNo, meaning }. heading: the line at the top (the chapter's name, or
  * "Verse of the day"); withDate adds today's date under it. labels: { title, chapter, verse } in
  * the reader's language; site: address shown at the foot.
+ * shloka + shlokaFont: given, the picture is the "v2" Shloka card (shloka above the meaning);
+ * left out, it is the "v1" Meaning card.
  */
-export async function drawVerseCard({ lang, row, heading: headingText, withDate = false, labels, site, verseNoText }) {
+export async function drawVerseCard({ lang, row, heading: headingText, withDate = false, labels, site, verseNoText, shloka = "", shlokaFont = "" }) {
   const fonts = FONTS[lang] ?? FONTS.english;
   // make sure the reading font is ready before drawing with it
   try {
     await Promise.all([
       document.fonts.load(`500 48px ${fonts.text}`, row.meaning.slice(0, 40)),
       document.fonts.load(`600 28px ${fonts.ui}`, headingText),
+      shloka && document.fonts.load(`600 48px ${shlokaFont}`, shloka.slice(0, 20)),
     ]);
   } catch {
     // draw with whatever font is there
@@ -299,19 +309,31 @@ export async function drawVerseCard({ lang, row, heading: headingText, withDate 
   }
   g.shadowBlur = 16;
 
-  // The meaning, as big as fits
   const inner = pw - 120;
+  if (shloka) {
+    drawShlokaAndMeaning(g, { shloka, shlokaFont, meaning: row.meaning, textFont: fonts.text, px, py, pw, ph, inner, pal });
+  } else {
+    drawMeaning(g, { meaning: row.meaning, textFont: fonts.text, px, py, pw, ph, inner, pal });
+  }
+
+  // Where it is from
+  footer(g, { fonts, labels, verseNoText, site, py, ph });
+  return canvas;
+}
+
+// v1 – Meaning card: the meaning as big as fits, between big quote marks
+function drawMeaning(g, { meaning, textFont, px, py, pw, ph, inner, pal }) {
   let size = 62;
   let lines = [];
   for (; size >= 30; size -= 2) {
-    g.font = `500 ${size}px ${fonts.text}`;
-    lines = wrap(g, row.meaning, inner);
+    g.font = `500 ${size}px ${textFont}`;
+    lines = wrap(g, meaning, inner);
     if (lines.length * size * 1.45 <= ph - 200) break;
   }
   if (size < 30) {
     // a very long meaning: smallest size, and cut with "…" (the link has the rest)
     size = 30;
-    g.font = `500 ${size}px ${fonts.text}`;
+    g.font = `500 ${size}px ${textFont}`;
     const most = Math.floor((ph - 200) / (size * 1.45));
     lines = lines.slice(0, most);
     lines[most - 1] = `${lines[most - 1].replace(/[\s,;:.।]+$/u, "")}…`;
@@ -328,8 +350,85 @@ export async function drawVerseCard({ lang, row, heading: headingText, withDate 
   g.font = `700 120px Georgia, serif`;
   g.fillText("“", px + 70, py + 120);
   g.fillText("”", px + pw - 70, py + ph - 20);
+}
 
-  // Where it is from
+// v2 – Shloka card: the shloka in warm gold, a small ornament, then the meaning in white. Both
+// shrink together until they fit; a very long meaning is cut with "…".
+function drawShlokaAndMeaning(g, { shloka, shlokaFont, meaning, textFont, py, ph, inner, pal }) {
+  const room = ph - 130;
+  const GAP = 84; // ornament between the two
+  let scale = 1;
+  let sScale = 1; // the shloka alone shrinks further when it is very long (several verses together)
+  let sLines = [];
+  let mLines = [];
+  let sSize;
+  let mSize;
+  const measure = () => {
+    sSize = Math.round(46 * scale * sScale);
+    mSize = Math.round(42 * scale);
+    g.font = `600 ${sSize}px ${shlokaFont}`;
+    sLines = shloka.split("\n").flatMap((l) => wrap(g, l, inner));
+    g.font = `500 ${mSize}px ${textFont}`;
+    mLines = wrap(g, meaning, inner);
+    return sLines.length * sSize * 1.6 + GAP + mLines.length * mSize * 1.45;
+  };
+  while (measure() > room && scale > 0.7) scale -= 0.03;
+  while (measure() > room && sScale > 0.78) sScale -= 0.04;
+  if (measure() > room) {
+    // still too long: keep the shloka whole and cut the meaning
+    const left = room - sLines.length * sSize * 1.6 - GAP;
+    const most = Math.max(2, Math.floor(left / (mSize * 1.45)));
+    if (mLines.length > most) {
+      mLines = mLines.slice(0, most);
+      mLines[most - 1] = `${mLines[most - 1].replace(/[\s,;:.।]+$/u, "")}…`;
+    }
+  }
+  const sLineH = sSize * 1.6;
+  const mLineH = mSize * 1.45;
+  const total = sLines.length * sLineH + GAP + mLines.length * mLineH;
+  let y = py + (ph - total) / 2;
+
+  g.shadowColor = "rgba(0,0,0,0.4)";
+  g.shadowBlur = 18;
+  g.fillStyle = lighten(pal[4], 0.5); // pale gold: clear on every background
+  g.font = `600 ${sSize}px ${shlokaFont}`;
+  sLines.forEach((l) => {
+    g.fillText(l, W / 2, y + sSize * 1.05);
+    y += sLineH;
+  });
+
+  // ornament: a fine line each side of a small four-point star
+  g.shadowBlur = 0;
+  const mid = y + GAP / 2;
+  const line = g.createLinearGradient(W / 2 - 220, 0, W / 2 + 220, 0);
+  line.addColorStop(0, hexA(pal[4], 0));
+  line.addColorStop(0.5, hexA(pal[4], 0.85));
+  line.addColorStop(1, hexA(pal[4], 0));
+  g.fillStyle = line;
+  g.fillRect(W / 2 - 220, mid - 1, 180, 2);
+  g.fillRect(W / 2 + 40, mid - 1, 180, 2);
+  g.fillStyle = pal[4];
+  g.beginPath();
+  g.moveTo(W / 2, mid - 16);
+  g.quadraticCurveTo(W / 2, mid, W / 2 + 16, mid);
+  g.quadraticCurveTo(W / 2, mid, W / 2, mid + 16);
+  g.quadraticCurveTo(W / 2, mid, W / 2 - 16, mid);
+  g.quadraticCurveTo(W / 2, mid, W / 2, mid - 16);
+  g.fill();
+  y += GAP;
+
+  g.shadowColor = "rgba(0,0,0,0.35)";
+  g.shadowBlur = 18;
+  g.fillStyle = "#fff";
+  g.font = `500 ${mSize}px ${textFont}`;
+  mLines.forEach((l) => {
+    g.fillText(l, W / 2, y + mSize * 0.95);
+    y += mLineH;
+  });
+  g.shadowBlur = 0;
+}
+
+function footer(g, { fonts, labels, verseNoText, site, py, ph }) {
   g.shadowColor = "rgba(20,0,20,0.6)";
   g.shadowBlur = 16;
   g.fillStyle = "#fff";
@@ -342,7 +441,6 @@ export async function drawVerseCard({ lang, row, heading: headingText, withDate 
   g.font = `500 26px ${FONTS.english.ui}`;
   g.fillText(site, W / 2, H - 50);
   g.shadowBlur = 0;
-  return canvas;
 }
 
 export const canvasToFile = (canvas, name) =>
