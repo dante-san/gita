@@ -1,6 +1,9 @@
-// A small low-poly Vrindavan behind the header: a temple after Puri's Jagannath temple with two
-// flags flying, kadamba trees, tulsi and flowers, grazing cows, birds, the Yamuna and Govardhan hill.
-// The sun rests behind the temple and leans gently towards the mouse; the shadows follow it.
+// A small low-poly Vrindavan behind the header: Sri Mandir of Puri (the Odisha-style curved tower
+// and stepped halls) with its saffron flag, kadamba trees, tulsi and flowers, cows that walk and
+// graze, birds, the Yamuna, hills and far mountains rising out of the mist and above the clouds,
+// leafy plants along the bottom and leaves drifting in the wind.
+// The camera turns very slightly with the mouse, so near and far things move apart (depth),
+// and the sun leans gently towards the mouse; the shadows follow it.
 // Colours come from the verse's mood (CSS variables on <html>).
 //
 // Kept light: one directional light with one shadow map, simple shapes, at most 1.5× pixels,
@@ -10,6 +13,7 @@ import {
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
+  CapsuleGeometry,
   Color,
   ConeGeometry,
   CylinderGeometry,
@@ -22,6 +26,7 @@ import {
   InstancedMesh,
   LatheGeometry,
   Mesh,
+  MeshBasicMaterial,
   MeshLambertMaterial,
   MeshStandardMaterial,
   Object3D,
@@ -42,6 +47,10 @@ import {
 
 const VIEW_H = 3.6; // world units visible top to bottom
 const TARGET = new Vector3(0, 1.57, 0);
+const CAM_DIST = 20.485; // camera distance from TARGET
+const CAM_TILT = 0.2178; // how far the camera looks down (radians)
+// Height y at depth z that shows at screen height sy (-1.8 bottom … 1.8 top), camera straight on
+const yAt = (sy, z) => TARGET.y + (sy + Math.sin(CAM_TILT) * z) / Math.cos(CAM_TILT);
 
 const mat = (color, extra = {}) => new MeshStandardMaterial({ color, roughness: 0.85, flatShading: true, ...extra });
 const shadowy = (mesh, cast = true, receive = true) => {
@@ -50,105 +59,254 @@ const shadowy = (mesh, cast = true, receive = true) => {
   return mesh;
 };
 
-// --- Temple, after the Jagannath temple at Puri ---------------------------------------------------
-// From the back: the tall curved main tower (deula) with ribbed faces, a big ribbed stone disc,
-// the golden pot, the blue Nila Chakra wheel and two flags; then the halls in front, each one
-// lower: the stepped-pyramid jagamohana, the nata mandapa and the bhoga mandapa.
+// --- Shapes for Odisha temples --------------------------------------------------------------------
+// Ground plan of a pancha-ratha temple: each face steps out twice towards its middle
+// (corner, side and centre parts), which gives the tower its upright ribs.
+const FACE = [
+  [1, -1],
+  [1, -0.64],
+  [1.05, -0.64],
+  [1.05, -0.32],
+  [1.12, -0.32],
+  [1.12, 0.32],
+  [1.05, 0.32],
+  [1.05, 0.64],
+  [1, 0.64],
+];
+const PLAN = [];
+for (let f = 0; f < 4; f++) {
+  const c = Math.cos((f * Math.PI) / 2);
+  const s = Math.sin((f * Math.PI) / 2);
+  for (const [x, z] of FACE) PLAN.push([x * c - z * s, x * s + z * c]);
+}
+
+// Stack the plan into a solid: rings are [height, half-width]; a ring at the same height as the
+// one before makes a ledge. Closed on top.
+function loft(rings) {
+  const pos = [];
+  const n = PLAN.length;
+  const at = (j, r) => [PLAN[j % n][0] * r[1], r[0], PLAN[j % n][1] * r[1]];
+  for (let r = 0; r < rings.length - 1; r++) {
+    for (let j = 0; j < n; j++) {
+      const a = at(j, rings[r]);
+      const b = at(j + 1, rings[r]);
+      const c = at(j + 1, rings[r + 1]);
+      const d = at(j, rings[r + 1]);
+      pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    }
+  }
+  const top = rings[rings.length - 1];
+  for (let j = 0; j < n; j++) pos.push(0, top[0], 0, ...at(j + 1, top), ...at(j, top));
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Lathe whose every other edge is pulled in: the ribbed stone disc (amalaka) and bell tops
+function ribbed(points, segments, dip) {
+  const geo = new LatheGeometry(
+    points.map(([r, y]) => new Vector2(r, y)),
+    segments,
+  );
+  const p = geo.attributes.position;
+  const perRow = points.length;
+  for (let i = 0; i < p.count; i++) {
+    if (Math.floor(i / perRow) % 2) {
+      p.setX(i, p.getX(i) * (1 - dip));
+      p.setZ(i, p.getZ(i) * (1 - dip));
+    }
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// --- Temple: Sri Mandir, Puri -----------------------------------------------------------------------
+// The tall rekha tower (bada walls, then the gandi curving in hard near the top, cut into storeys),
+// the ribbed amalaka disc, the skull cap, the golden pot, the Nila Chakra wheel and the flag.
+// In front, three pidha halls (jagamohana, nata mandira, bhoga mandapa): stacked stone tiers in two
+// groups, topped with a ribbed bell and a pot, each lower than the one behind.
 function makeTemple() {
   const temple = new Group();
-  const white = mat("#f4ede0");
-  const shade = mat("#ddd0bb");
-  const band = mat("#c9b79c");
-  const red = mat("#b3261e");
+  const stone = mat("#efe4d0", { side: DoubleSide });
+  const stoneDark = mat("#d9c7a8", { side: DoubleSide });
+  const gold = mat("#d4a017", { metalness: 0.45, roughness: 0.35 });
+  const door = mat("#7c2d12");
 
-  // Wall around the temple
-  const base = shadowy(new Mesh(new BoxGeometry(2.3, 0.12, 1.5), mat("#c9a27a")));
-  base.position.set(0.35, 0.06, 0.05);
+  // Raised ground the temples stand on
+  const base = shadowy(new Mesh(new BoxGeometry(3.55, 0.12, 1.45), mat("#c9a27a")));
+  base.position.set(0.88, 0.06, -0.05);
   temple.add(base);
 
   // Main tower
-  const tower = new Group();
-  const plinth = shadowy(new Mesh(new BoxGeometry(0.9, 0.5, 0.9), white));
-  plinth.position.y = 0.37;
-  tower.add(plinth);
-  const curve = (r0, r1) => {
-    const pts = [];
-    for (let i = 0; i <= 12; i++) {
-      const t = i / 12;
-      pts.push(new Vector2(r0 - (r0 - r1) * t * t, 0.62 + t * 1.55));
-    }
-    return pts;
-  };
-  // square body, plus a narrower one turned 45° so the middle of each face juts out (the ribs)
-  const body = shadowy(new Mesh(new LatheGeometry(curve(0.64, 0.3), 4), white));
-  body.rotation.y = Math.PI / 4;
-  tower.add(body);
-  const ribs = shadowy(new Mesh(new LatheGeometry(curve(0.56, 0.24), 4), shade));
-  tower.add(ribs);
-  for (let i = 1; i <= 6; i++) {
-    const t = i / 7;
-    const r = (0.64 - 0.34 * t * t) * 1.42;
-    const ring = shadowy(new Mesh(new BoxGeometry(r, 0.03, r), band), false);
-    ring.position.y = 0.62 + t * 1.55;
-    tower.add(ring);
+  const W = 0.5;
+  const rings = [];
+  const add = (y, s) => rings.push([y, s * W]);
+  // walls with mouldings at the foot and the top
+  add(0.12, 1.05);
+  add(0.17, 1.05);
+  add(0.17, 0.99);
+  add(0.22, 0.99);
+  add(0.22, 1.0);
+  add(0.58, 1.0);
+  add(0.58, 1.05);
+  add(0.64, 1.05);
+  add(0.64, 0.97);
+  add(0.72, 0.97);
+  // the curved spire, ten storeys, each marked by a groove
+  const G0 = 0.72;
+  const GH = 1.64;
+  const gs = (u) => 0.97 * (1 - 0.6 * Math.pow(u, 2.2));
+  for (let k = 0; k < 10; k++) {
+    const u0 = k / 10;
+    const u1 = (k + 1) / 10;
+    const y0 = G0 + u0 * GH;
+    add(y0, gs(u0) * 0.94);
+    add(y0 + 0.022, gs(u0) * 0.94);
+    add(y0 + 0.022, gs(u0));
+    add(G0 + ((u0 + u1) / 2) * GH, gs((u0 + u1) / 2));
+    add(G0 + u1 * GH, gs(u1));
   }
-  const neck = shadowy(new Mesh(new CylinderGeometry(0.2, 0.24, 0.1, 12), shade));
-  neck.position.y = 2.22;
+  const tower = new Group();
+  tower.add(shadowy(new Mesh(loft(rings), stone)));
+  const topY = G0 + GH; // 2.36
+  // little seated lions at the four corners under the disc
+  for (const [x, z] of [
+    [1, 1],
+    [1, -1],
+    [-1, 1],
+    [-1, -1],
+  ]) {
+    const lion = shadowy(new Mesh(new BoxGeometry(0.05, 0.07, 0.05), stoneDark));
+    lion.position.set(x * 0.19, topY + 0.02, z * 0.19);
+    tower.add(lion);
+  }
+  const neck = shadowy(new Mesh(new CylinderGeometry(0.14, 0.17, 0.05, 10), stoneDark));
+  neck.position.y = topY + 0.025;
   tower.add(neck);
-  const amalaka = shadowy(new Mesh(new CylinderGeometry(0.36, 0.36, 0.14, 20), white));
-  amalaka.position.y = 2.33;
+  const amalaka = shadowy(
+    new Mesh(
+      ribbed(
+        [
+          [0, 0],
+          [0.22, 0],
+          [0.29, 0.035],
+          [0.3, 0.075],
+          [0.24, 0.12],
+          [0, 0.12],
+        ],
+        24,
+        0.09,
+      ),
+      stone,
+    ),
+  );
+  amalaka.position.y = topY + 0.05;
   tower.add(amalaka);
-  const cap = shadowy(new Mesh(new CylinderGeometry(0.12, 0.3, 0.08, 16), shade));
-  cap.position.y = 2.44;
+  const cap = shadowy(new Mesh(new SphereGeometry(0.15, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), stone));
+  cap.scale.y = 0.6;
+  cap.position.y = topY + 0.17;
   tower.add(cap);
-  const pot = shadowy(new Mesh(new SphereGeometry(0.1, 12, 8), mat("#d4a017", { metalness: 0.45, roughness: 0.35 })));
-  pot.position.y = 2.56;
+  const pot = shadowy(
+    new Mesh(
+      new LatheGeometry(
+        [
+          [0, 0],
+          [0.05, 0],
+          [0.085, 0.05],
+          [0.075, 0.1],
+          [0.035, 0.13],
+          [0.045, 0.16],
+          [0, 0.17],
+        ].map(([r, y]) => new Vector2(r, y)),
+        12,
+      ),
+      gold,
+    ),
+  );
+  pot.position.y = topY + 0.25;
   tower.add(pot);
-  // Nila Chakra: a blue-grey wheel with eight spokes, facing out
+  // Nila Chakra: the blue wheel with eight spokes, facing out
   const chakra = new Group();
-  chakra.add(shadowy(new Mesh(new TorusGeometry(0.14, 0.022, 6, 24), mat("#5b7fa6", { metalness: 0.5, roughness: 0.4 }))));
+  const blue = mat("#5b7fa6", { metalness: 0.5, roughness: 0.4 });
+  chakra.add(shadowy(new Mesh(new TorusGeometry(0.12, 0.02, 6, 24), blue)));
   for (let i = 0; i < 4; i++) {
-    const spoke = new Mesh(new BoxGeometry(0.28, 0.014, 0.014), mat("#5b7fa6", { metalness: 0.5 }));
+    const spoke = new Mesh(new BoxGeometry(0.24, 0.013, 0.013), blue);
     spoke.rotation.z = (i * Math.PI) / 4;
     chakra.add(spoke);
   }
-  chakra.position.y = 2.82;
+  chakra.position.y = topY + 0.55;
   tower.add(chakra);
-  const pole = shadowy(new Mesh(new CylinderGeometry(0.013, 0.013, 0.62, 6), mat("#6b3a1f")));
-  pole.position.y = 3.05;
+  const pole = shadowy(new Mesh(new CylinderGeometry(0.013, 0.013, 0.6, 6), mat("#6b3a1f")));
+  pole.position.y = 3.06;
   tower.add(pole);
-  tower.position.set(-0.2, 0, -0.15);
+  tower.position.set(-0.2, 0, -0.1);
   temple.add(tower);
 
-  // Halls in front, stepping down: stepped pyramid roofs topped with a small bell shape and pot
-  const hall = (x, size, wallH, tiers) => {
+  // Pidha halls
+  const hall = (x, w, wallH, perGroup) => {
     const g = new Group();
-    const wall = shadowy(new Mesh(new BoxGeometry(size, wallH, size * 0.9), white));
-    wall.position.y = 0.12 + wallH / 2;
-    g.add(wall);
-    const door = new Mesh(new BoxGeometry(size * 0.22, wallH * 0.6, 0.02), red);
-    door.position.set(0, 0.12 + wallH * 0.3, (size * 0.9) / 2 + 0.005);
-    g.add(door);
+    const r = [];
+    const a = (y, s) => r.push([y, s * w]);
+    a(0.12, 1.05);
+    a(0.17, 1.05);
+    a(0.17, 1.0);
+    a(0.12 + wallH, 1.0);
+    a(0.12 + wallH, 1.1);
     let y = 0.12 + wallH;
-    for (let i = 0; i < tiers; i++) {
-      const w = size * (1.08 - i * (0.7 / tiers));
-      const tier = shadowy(new Mesh(new BoxGeometry(w, 0.07, w * 0.9), i % 2 ? shade : white));
-      tier.position.y = y + 0.035;
-      g.add(tier);
-      y += 0.075;
+    let s = 1.1;
+    const tiers = perGroup * 2;
+    const step = (1.1 - 0.5) / tiers;
+    for (let gIdx = 0; gIdx < 2; gIdx++) {
+      for (let i = 0; i < perGroup; i++) {
+        a(y + 0.04, s); // front of the tier
+        a(y + 0.04, s - step - 0.05); // its top, stepping in
+        y += 0.04 + (i === perGroup - 1 ? 0.06 : 0.014); // a taller gap between the two groups
+        a(y, s - step - 0.05);
+        s -= step;
+        a(y, s);
+      }
     }
-    const bell = shadowy(new Mesh(new SphereGeometry(size * 0.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), white));
-    bell.position.y = y;
+    a(y, 0.45);
+    a(y + 0.04, 0.45);
+    g.add(shadowy(new Mesh(loft(r), stone)));
+    // ribbed bell, small disc and pot on top
+    const bell = shadowy(
+      new Mesh(
+        ribbed(
+          [
+            [0.62 * w, 0],
+            [0.64 * w, 0.02],
+            [0.56 * w, 0.08],
+            [0.42 * w, 0.17],
+            [0.24 * w, 0.24],
+            [0.08 * w, 0.27],
+            [0, 0.272],
+          ],
+          16,
+          0.06,
+        ),
+        stone,
+      ),
+    );
+    bell.position.y = y + 0.04;
     g.add(bell);
-    const top = shadowy(new Mesh(new SphereGeometry(0.045, 8, 6), mat("#d4a017", { metalness: 0.4 })));
-    top.position.y = y + size * 0.2 + 0.03;
+    const disc = shadowy(new Mesh(ribbed([[0, 0], [0.14 * w, 0], [0.2 * w, 0.03], [0.14 * w, 0.06], [0, 0.06]], 16, 0.1), stone));
+    disc.position.y = y + 0.31;
+    g.add(disc);
+    const top = shadowy(new Mesh(new SphereGeometry(0.035, 8, 6), gold));
+    top.scale.y = 1.4;
+    top.position.y = y + 0.4;
     g.add(top);
-    g.position.set(x, 0, 0.25);
-    return g;
+    const d = new Mesh(new BoxGeometry(w * 0.3, wallH * 0.62, 0.02), door);
+    d.position.set(0, 0.17 + wallH * 0.31, w * 1.12 + 0.012);
+    g.add(d);
+    g.position.set(x, 0, -0.1);
+    temple.add(g);
   };
-  temple.add(hall(0.55, 0.78, 0.42, 6)); // jagamohana
-  temple.add(hall(1.15, 0.5, 0.3, 4)); // nata mandapa
-  temple.add(hall(1.55, 0.38, 0.24, 3)); // bhoga mandapa
+  hall(0.78, 0.4, 0.4, 4); // jagamohana
+  hall(1.6, 0.3, 0.3, 3); // nata mandira
+  hall(2.25, 0.26, 0.26, 3); // bhoga mandapa
 
   // The flag: the same cloth and the same wave as the drawn temple shown on simpler devices
   // (src/components/TempleScene.jsx): saffron fading to amber, with a red stripe inside, the wave
@@ -180,7 +338,7 @@ function makeTemple() {
     geo.setIndex(index);
     const mesh = new Mesh(geo, new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }));
     mesh.castShadow = true;
-    mesh.position.set(POLE_X, 0, -0.15 + z);
+    mesh.position.set(POLE_X, 0, -0.1 + z);
     temple.add(mesh);
     return { geo, inner };
   };
@@ -255,43 +413,213 @@ function makeTulsi() {
   return g;
 }
 
-// --- Cows ---------------------------------------------------------------------------------------
-function makeCow(color) {
+// --- Cows: a white and a brown one that walk, stop to graze, and walk on ---------------------------
+function makeCow(color, muzzleColor) {
   const cow = new Group();
   const hide = mat(color);
-  const body = shadowy(new Mesh(new BoxGeometry(0.46, 0.22, 0.2), hide));
-  body.position.y = 0.27;
-  cow.add(body);
-  const hump = shadowy(new Mesh(new BoxGeometry(0.1, 0.07, 0.12), hide));
-  hump.position.set(0.15, 0.4, 0);
-  cow.add(hump);
-  for (const [x, z] of [
-    [0.17, 0.07],
-    [0.17, -0.07],
-    [-0.17, 0.07],
-    [-0.17, -0.07],
-  ]) {
-    const leg = shadowy(new Mesh(new CylinderGeometry(0.025, 0.022, 0.18, 5), hide));
-    leg.position.set(x, 0.09, z);
-    cow.add(leg);
-  }
+  const dark = mat("#3b2a20");
+  const body = new Group(); // everything above the legs, so it can bob as it walks
+  const trunk = shadowy(new Mesh(new CapsuleGeometry(0.1, 0.24, 3, 8), hide));
+  trunk.rotation.z = Math.PI / 2;
+  trunk.scale.set(1, 1, 0.85);
+  trunk.position.y = 0.32;
+  body.add(trunk);
+  const hump = shadowy(new Mesh(new SphereGeometry(0.07, 8, 6), hide));
+  hump.scale.set(1, 0.8, 0.85);
+  hump.position.set(0.12, 0.42, 0);
+  body.add(hump);
+  const dewlap = shadowy(new Mesh(new BoxGeometry(0.06, 0.1, 0.04), hide));
+  dewlap.position.set(0.21, 0.25, 0);
+  body.add(dewlap);
   const head = new Group();
-  const face = shadowy(new Mesh(new BoxGeometry(0.15, 0.12, 0.12), hide));
-  face.position.set(0.06, 0, 0);
-  head.add(face);
-  for (const z of [0.045, -0.045]) {
-    const horn = new Mesh(new ConeGeometry(0.015, 0.08, 5), mat("#e7d8b8"));
-    horn.position.set(0.02, 0.09, z);
-    horn.rotation.z = -0.3;
+  const skull = shadowy(new Mesh(new BoxGeometry(0.12, 0.09, 0.09), hide));
+  skull.position.set(0.06, 0, 0);
+  head.add(skull);
+  const muzzle = shadowy(new Mesh(new BoxGeometry(0.06, 0.065, 0.075), mat(muzzleColor)));
+  muzzle.position.set(0.14, -0.025, 0);
+  head.add(muzzle);
+  for (const z of [1, -1]) {
+    const ear = new Mesh(new BoxGeometry(0.025, 0.02, 0.07), hide);
+    ear.position.set(0.03, 0.01, z * 0.07);
+    ear.rotation.x = z * 0.3;
+    head.add(ear);
+    const horn = new Mesh(new ConeGeometry(0.012, 0.08, 5), mat("#e7d8b8"));
+    horn.position.set(0.03, 0.07, z * 0.035);
+    horn.rotation.x = -z * 0.45;
     head.add(horn);
   }
-  head.position.set(0.27, 0.32, 0);
-  cow.add(head);
-  const tail = new Mesh(new CylinderGeometry(0.008, 0.008, 0.2, 4), hide);
-  tail.position.set(-0.24, 0.24, 0);
-  tail.rotation.z = 0.35;
-  cow.add(tail);
-  return { cow, head, tail };
+  head.position.set(0.24, 0.36, 0);
+  body.add(head);
+  const tail = new Group();
+  const rope = new Mesh(new CylinderGeometry(0.007, 0.007, 0.22, 4), hide);
+  rope.position.y = -0.11;
+  tail.add(rope);
+  const tuft = new Mesh(new SphereGeometry(0.018, 5, 4), dark);
+  tuft.position.y = -0.22;
+  tail.add(tuft);
+  tail.position.set(-0.22, 0.38, 0);
+  tail.rotation.z = -0.25;
+  body.add(tail);
+  cow.add(body);
+  // legs swing from the hip; front-left with back-right, front-right with back-left
+  const legs = [
+    [0.15, 0.06, 0],
+    [0.15, -0.06, Math.PI],
+    [-0.15, 0.06, Math.PI],
+    [-0.15, -0.06, 0],
+  ].map(([x, z, phase]) => {
+    const hip = new Group();
+    const leg = shadowy(new Mesh(new CylinderGeometry(0.022, 0.017, 0.22, 5), hide));
+    leg.position.y = -0.11;
+    hip.add(leg);
+    const hoof = new Mesh(new BoxGeometry(0.035, 0.02, 0.035), dark);
+    hoof.position.y = -0.22;
+    hip.add(hoof);
+    hip.position.set(x, 0.24, z);
+    cow.add(hip);
+    return { hip, phase };
+  });
+  return { cow, body, head, tail, legs };
+}
+
+// --- Leaves ----------------------------------------------------------------------------------------
+// A pointed leaf with a raised middle vein, standing up along +y
+function leafGeometry(len, wid) {
+  const N = 6;
+  const pos = [];
+  const mid = (i) => [0, (i / N) * len, wid * 0.22 * Math.sin((Math.PI * i) / N)];
+  const edge = (i, side) => {
+    const t = i / N;
+    return [side * wid * Math.pow(Math.sin(Math.PI * t), 0.8), t * len + wid * 0.15 * Math.sin(Math.PI * t), 0];
+  };
+  for (let i = 0; i < N; i++) {
+    for (const side of [1, -1]) {
+      const m0 = mid(i);
+      const m1 = mid(i + 1);
+      const e0 = edge(i, side);
+      const e1 = edge(i + 1, side);
+      pos.push(...m0, ...e0, ...e1, ...m0, ...e1, ...m1);
+    }
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new Float32BufferAttribute(pos, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// A clump of big leaves fanning up from the bottom edge
+function makeLeafClump(seed) {
+  const clump = new Group();
+  const leaves = [];
+  const count = 7;
+  for (let i = 0; i < count; i++) {
+    const len = 0.62 + ((i * 37 + seed * 11) % 10) / 24;
+    const leaf = new Mesh(
+      leafGeometry(len, 0.1 + (i % 3) * 0.015),
+      mat(["#2f6b34", "#3f7d3a", "#4c8a3c", "#356f2f"][(i + seed) % 4], { side: DoubleSide }),
+    );
+    const tilt = -1.05 + (i / (count - 1)) * 2.1 + Math.sin(seed + i) * 0.12;
+    leaf.rotation.set(-0.35, Math.sin(seed * 3 + i) * 0.5, tilt);
+    leaf.position.set(Math.sin(i * 2.1 + seed) * 0.08, 0, (i % 2) * 0.04);
+    leaf.receiveShadow = true;
+    clump.add(leaf);
+    leaves.push({ leaf, tilt, phase: seed * 1.3 + i * 0.7 });
+  }
+  return { clump, leaves };
+}
+
+// --- Far mountains, mist and clouds ------------------------------------------------------------------
+// One mountain range: a jagged ridge line that sinks into mist at its foot. Colours are worked out
+// in paintRange, so they can follow the mood.
+const RANGE_W = 96;
+function makeRange({ z, foot, top, step, seed, peaks }) {
+  const baseY = yAt(foot, z);
+  const height = (top - foot) / Math.cos(CAM_TILT);
+  const xs = [];
+  const ys = [];
+  for (let x = -RANGE_W / 2; x <= RANGE_W / 2 + 0.01; x += step) {
+    const roll = 0.5 + 0.26 * Math.sin(x * 0.21 + seed) + 0.16 * Math.sin(x * 0.53 + seed * 2.3) + 0.08 * Math.sin(x * 1.37 + seed * 4.1);
+    const peak = Math.pow(Math.abs(Math.sin(x * 0.29 + seed * 1.7)), 4) * (0.7 + 0.3 * Math.sin(x * 0.07 + seed));
+    xs.push(x);
+    ys.push(baseY + height * Math.min(1, roll * (1 - peaks) + peak * peaks + roll * peaks * 0.35));
+  }
+  const pos = [];
+  const index = [];
+  const n = xs.length;
+  for (let i = 0; i < n; i++) pos.push(xs[i], ys[i], z, xs[i], baseY, z, xs[i], baseY - 4, z);
+  for (let i = 0; i < n - 1; i++) {
+    const a = i * 3;
+    const b = (i + 1) * 3;
+    index.push(a, a + 1, b, b, a + 1, b + 1, a + 1, a + 2, b + 1, b + 1, a + 2, b + 2);
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new Float32BufferAttribute(pos, 3));
+  geo.setAttribute("color", new Float32BufferAttribute(new Float32Array(pos.length), 3));
+  geo.setIndex(index);
+  const mesh = new Mesh(geo, new MeshBasicMaterial({ vertexColors: true }));
+  // how lit each top point is: slopes facing the sun (to the right) are lighter
+  const light = ys.map((y, i) => {
+    const slope = ((ys[Math.min(n - 1, i + 1)] - ys[Math.max(0, i - 1)]) / (2 * step)) * -1;
+    return 1 + 0.14 * Math.max(-1, Math.min(1, slope));
+  });
+  return { mesh, ys, baseY, height, light };
+}
+
+function paintRange(range, color, mist, haze) {
+  const col = range.mesh.geometry.attributes.color;
+  const c = new Color();
+  range.ys.forEach((y, i) => {
+    const t = (y - range.baseY) / range.height; // 0 at the foot, 1 at the highest peak
+    const fog = Math.min(1, haze + 0.75 * Math.pow(1 - t, 2));
+    c.copy(color).multiplyScalar(range.light[i]).lerp(mist, fog);
+    col.setXYZ(i * 3, c.r, c.g, c.b);
+    c.copy(color).lerp(mist, 0.92);
+    col.setXYZ(i * 3 + 1, c.r, c.g, c.b);
+    col.setXYZ(i * 3 + 2, mist.r, mist.g, mist.b);
+  });
+  col.needsUpdate = true;
+}
+
+// Soft band of mist: clear at the top, thick at the bottom
+function mistTexture() {
+  const c = document.createElement("canvas");
+  c.width = 4;
+  c.height = 128;
+  const g = c.getContext("2d");
+  const grad = g.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0, "rgba(255,255,255,0)");
+  grad.addColorStop(0.55, "rgba(255,255,255,0.7)");
+  grad.addColorStop(1, "rgba(255,255,255,0.95)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 4, 128);
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
+}
+
+// A puffy cloud drawn from soft circles
+function cloudTexture(seed) {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 112;
+  const g = c.getContext("2d");
+  const puffs = 6 + (seed % 3);
+  for (let i = 0; i < puffs; i++) {
+    const x = 40 + (i / (puffs - 1)) * 176 + Math.sin(seed * 5 + i * 2.3) * 10;
+    const r = 26 + Math.abs(Math.sin(seed * 3 + i * 1.7)) * 22 * Math.sin((Math.PI * (i + 0.5)) / puffs);
+    const y = 78 - r * 0.55;
+    const grad = g.createRadialGradient(x, y, r * 0.2, x, y, r);
+    grad.addColorStop(0, "rgba(255,255,255,0.95)");
+    grad.addColorStop(0.7, "rgba(255,255,255,0.75)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
 }
 
 // --- Birds --------------------------------------------------------------------------------------
@@ -330,10 +658,21 @@ const readMood = () => {
   const v = (name, fallback) => css.getPropertyValue(name).trim() || fallback;
   return {
     sky: v("--sky-2", "#fcd9a4"),
+    horizon: v("--sky-3", "#fbd0b0"),
     sun: v("--sun-mid", "#fde68a"),
     night: Number(v("--stars", "0")) > 0.5,
   };
 };
+
+const TEMPLE_SCALE = 0.9;
+const TEMPLE_RIGHT = 2.6; // right edge of the temple, from the main tower, before scaling
+
+// Far to near. foot/top are screen heights (-1.8 … 1.8) with the camera straight on.
+const RANGES = [
+  { z: -15, foot: -0.45, top: 1.2, step: 0.5, seed: 1.3, peaks: 0.75, color: "#8391b8", haze: 0.2 },
+  { z: -11.5, foot: -0.75, top: 0.45, step: 0.42, seed: 4.1, peaks: 0.45, color: "#6a86a0", haze: 0.1 },
+  { z: -8, foot: -0.95, top: -0.12, step: 0.36, seed: 7.7, peaks: 0.15, color: "#5f8a6c", haze: 0.04 },
+];
 
 export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
@@ -344,8 +683,6 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
 
   const scene = new Scene();
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
-  camera.position.set(0, 6, 20);
-  camera.lookAt(TARGET);
 
   // Light: soft sky light plus the sun, which casts the shadows
   const hemi = new HemisphereLight("#fff1d6", "#5b7f3a", 1.4);
@@ -357,19 +694,51 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
   sunLight.shadow.normalBias = 0.02;
   scene.add(sunLight, sunLight.target);
 
-  // Ground, river and Govardhan hill
-  const ground = shadowy(new Mesh(new PlaneGeometry(80, 6), mat("#86b55a")), false, true);
+  // Ground and river
+  const ground = shadowy(new Mesh(new PlaneGeometry(96, 6), mat("#86b55a")), false, true);
   ground.rotation.x = -Math.PI / 2;
   ground.position.z = -0.2;
   scene.add(ground);
-  const river = new Mesh(new PlaneGeometry(80, 0.7), mat("#5aa7c8", { roughness: 0.25, metalness: 0.15, flatShading: false }));
+  const river = new Mesh(new PlaneGeometry(96, 0.7), mat("#5aa7c8", { roughness: 0.25, metalness: 0.15, flatShading: false }));
   river.rotation.x = -Math.PI / 2;
   river.position.set(0, 0.01, -2.4);
   river.receiveShadow = true;
   scene.add(river);
-  const hill = shadowy(new Mesh(new IcosahedronGeometry(2.2, 1), mat("#6f9a64")), false, true);
-  hill.scale.set(2.4, 0.55, 0.8);
-  scene.add(hill);
+
+  // Mountains with mist between them, and clouds: some low, in front of the far peaks so those
+  // rise above them, some high in the sky
+  const ranges = RANGES.map((spec) => {
+    const r = makeRange(spec);
+    scene.add(r.mesh);
+    return { ...r, spec, color: new Color(spec.color) };
+  });
+  const mistMat = new MeshBasicMaterial({ map: mistTexture(), transparent: true, depthWrite: false });
+  [
+    [-13.2, -0.55, 0.0],
+    [-9.8, -0.85, -0.3],
+  ].forEach(([z, from, to]) => {
+    const h = (to - from) / Math.cos(CAM_TILT);
+    const m = new Mesh(new PlaneGeometry(RANGE_W, h), mistMat);
+    m.position.set(0, yAt((from + to) / 2, z), z);
+    scene.add(m);
+  });
+  const clouds = [];
+  for (let i = 0; i < 9; i++) {
+    const low = i % 3 !== 2;
+    const material = new SpriteMaterial({ map: cloudTexture(i), transparent: true, depthWrite: false });
+    const sprite = new Sprite(material);
+    const z = low ? -13.6 : -16;
+    clouds.push({
+      sprite,
+      z,
+      sy: low ? -0.05 + ((i * 7) % 5) * 0.08 : 1.05 + (i % 2) * 0.35,
+      x: 0,
+      start: (i * 0.618) % 1,
+      speed: 0.05 + ((i * 3) % 5) * 0.015,
+      size: 2.2 + ((i * 5) % 4) * 0.5,
+    });
+    scene.add(sprite);
+  }
 
   // Sun in the sky (a sphere and a glow), placed far behind everything
   const sunGroup = new Group();
@@ -380,11 +749,11 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
   scene.add(sunGroup);
 
   const { temple, waveFlag } = makeTemple();
+  temple.scale.setScalar(TEMPLE_SCALE);
   scene.add(temple);
 
   const trees = [];
   const tulsis = [];
-  const cows = [];
   const birds = [];
   for (let i = 0; i < 14; i++) {
     const t = makeTree(0.8 + ((i * 37) % 10) / 22, i);
@@ -396,16 +765,39 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
     scene.add(t);
     tulsis.push(t);
   }
-  ["#f5efe2", "#d9b38c"].forEach((c) => {
-    const cw = makeCow(c);
-    scene.add(cw.cow);
-    cows.push(cw);
+  const cows = [
+    ["#f5efe2", "#b9a8a0", 0.45],
+    ["#c99a6e", "#6b4a3a", -0.55],
+  ].map(([color, muzzle, z], i) => {
+    const c = makeCow(color, muzzle);
+    scene.add(c.cow);
+    return { ...c, z, x: 0, target: 0, wait: 1 + i * 3, step: 0, walking: 0, yaw: -0.35, min: 0, max: 1, placed: false };
   });
   for (let i = 0; i < 5; i++) {
     const b = makeBird();
     scene.add(b.bird);
     birds.push({ ...b, offset: i * 0.37, speed: 0.06 + (i % 3) * 0.015, height: 2.2 + (i % 3) * 0.25 });
   }
+
+  // Leafy plants along the bottom edge
+  const clumps = [0, 1, 2, 3, 4, 5].map((i) => {
+    const c = makeLeafClump(i);
+    c.clump.position.set(0, yAt(-1.95, 2.1), 2.1);
+    scene.add(c.clump);
+    return c;
+  });
+
+  // Leaves drifting down on the wind (one shape drawn many times)
+  const FALLING = 30;
+  const falling = new InstancedMesh(leafGeometry(0.08, 0.032), new MeshLambertMaterial({ side: DoubleSide }), FALLING);
+  const leafColors = ["#6ea845", "#c9a227", "#d97706", "#4f8f3f", "#a3b84a"];
+  const drift = [];
+  for (let i = 0; i < FALLING; i++) {
+    falling.setColorAt(i, new Color(leafColors[i % leafColors.length]));
+    drift.push({ x: 0, y: 0, z: 1.1 + ((i * 7) % 9) / 10, fall: 0.22 + ((i * 5) % 7) / 40, phase: i * 1.37, spin: 0.8 + (i % 4) * 0.5, fresh: true });
+  }
+  falling.instanceColor.needsUpdate = true;
+  scene.add(falling);
 
   // Flowers scattered in the grass (one shape drawn many times)
   const FLOWERS = 90;
@@ -431,24 +823,49 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
 
     templeX = xAt(templeFrac);
     temple.position.set(templeX, 0, 0);
-    temple.scale.setScalar(0.9);
-    hill.position.set(xAt(0.78), -0.35, -5);
+    const templeEnd = templeX + TEMPLE_RIGHT * TEMPLE_SCALE;
 
-    // trees: a row behind, with gaps, plus a few in front at the sides
+    // trees: a row behind, with gaps, plus a few in front, starting past the temple and the title
     // fewer trees on narrow screens so the strip doesn't look crowded
     const shown = Math.min(trees.length, Math.max(4, Math.round(aspect * 1.15)));
+    const from = Math.max(0.24, (templeEnd + viewW / 2) / viewW + 0.03);
     trees.forEach(({ tree, slot }) => {
       tree.visible = slot < shown;
-      const f = 0.2 + (slot / Math.max(1, shown - 1)) * 0.78 + ((slot * 13) % 7) / 140;
+      const f = from + (slot / Math.max(1, shown - 1)) * (0.98 - from) + ((slot * 13) % 7) / 140;
       const front = slot % 4 === 1;
       tree.position.set(xAt(f), 0, front ? 0.6 : -1.3 - (slot % 3) * 0.35);
       tree.rotation.y = slot;
     });
-    tulsis.forEach((t, i) => t.position.set(xAt(templeFrac) + 2.0 + i * 0.32, 0, 0.95));
-    cows[0].cow.position.set(xAt(0.42), 0, 0.5);
-    cows[0].cow.rotation.y = 0.3;
-    cows[1].cow.position.set(xAt(0.6), 0, -0.4);
-    cows[1].cow.rotation.y = Math.PI - 0.5;
+    tulsis.forEach((t, i) => t.position.set(templeEnd + 0.25 + i * 0.3, 0, 0.95));
+
+    // cows wander between the temple and the right edge
+    cows.forEach((c, i) => {
+      c.min = templeEnd + 0.6;
+      c.max = Math.max(c.min + 0.5, viewW / 2 - 0.4);
+      if (!c.placed || c.x < c.min || c.x > c.max) {
+        c.x = c.min + (c.max - c.min) * (i ? 0.62 : 0.28);
+        c.target = c.x;
+        c.placed = true;
+      }
+    });
+
+    // leaf clumps: the corners, and a few in between on wide screens
+    const spots = aspect > 5 ? [0.0, 0.33, 0.57, 0.8, 1.0] : [0.0, 0.62, 1.0];
+    clumps.forEach(({ clump }, i) => {
+      clump.visible = i < spots.length;
+      if (clump.visible) clump.position.x = xAt(spots[i]) + (i % 2 ? 0.2 : -0.1);
+    });
+
+    // clouds: fewer on narrow screens, smaller too
+    const cloudScale = Math.min(1, Math.max(0.5, viewW / 24));
+    const cloudCount = Math.min(clouds.length, Math.max(3, Math.round(aspect * 0.8)));
+    clouds.forEach((c, i) => {
+      c.sprite.visible = i < cloudCount;
+      c.sprite.scale.set(c.size * cloudScale, c.size * cloudScale * 0.44, 1);
+      if (!c.x) c.x = -viewW / 2 - 2 + c.start * (viewW + 4);
+    });
+
+    falling.count = Math.min(FALLING, Math.max(8, Math.round(aspect * 2.6)));
 
     const dummy = new Object3D();
     const colors = ["#f9a8d4", "#fde047", "#ffffff", "#fb923c"];
@@ -473,50 +890,123 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
     cam.updateProjectionMatrix();
   };
 
-  // The sun rests just behind and above the temple. The mouse only nudges it a little
-  // (sunNow is -0.5…0.5 each way, from the middle of the screen), and it eases there slowly,
-  // so the shadows drift gently instead of swinging around.
-  const sunWanted = { x: 0, y: 0 };
-  const sunNow = { x: 0, y: 0 };
-  const placeSun = () => {
-    const x = templeX + 1.1 + sunNow.x * 0.8;
-    const y = 1.42 + sunNow.y * 0.18;
-    sunGroup.position.set(x, y, -6);
+  // The mouse (lookNow is -0.5…0.5 each way, from the middle of the screen) turns the camera a
+  // little around the temple, so far mountains and near leaves slide apart, and nudges the sun.
+  // It eases there slowly, so nothing swings around.
+  const lookWanted = { x: 0, y: 0 };
+  const lookNow = { x: 0, y: 0 };
+  const placeView = () => {
+    const yaw = lookNow.x * 0.07;
+    const tilt = CAM_TILT - lookNow.y * 0.03;
+    camera.position.set(
+      TARGET.x + CAM_DIST * Math.cos(tilt) * Math.sin(yaw),
+      TARGET.y + CAM_DIST * Math.sin(tilt),
+      TARGET.z + CAM_DIST * Math.cos(tilt) * Math.cos(yaw),
+    );
+    camera.lookAt(TARGET);
+    sunGroup.position.set(templeX + 1.1 + lookNow.x * 0.8, 1.42 + lookNow.y * 0.18, -6);
     // Light from the upper right and in front; it turns only a few degrees as the sun moves
-    sunLight.position.set(4 + sunNow.x * 1.6, 9 + sunNow.y * 0.8, 7);
+    sunLight.position.set(4 + lookNow.x * 1.6, 9 + lookNow.y * 0.8, 7);
     sunLight.target.position.set(0, 0, 0);
   };
 
   const applyMood = () => {
     const m = readMood();
+    const night = m.night;
     hemi.color.set(m.sky);
-    sunBall.material.emissive.set(m.night ? "#e0e7ff" : "#fff2c0");
-    glow.material.color.set(m.night ? "#c7d2fe" : m.sun);
-    sunLight.color.set(m.night ? "#c7d2fe" : "#fff1d0");
-    sunLight.intensity = m.night ? 0.9 : 2.4;
-    hemi.intensity = m.night ? 0.7 : 1.4;
-    sunBall.scale.setScalar(m.night ? 0.75 : 1);
+    sunBall.material.emissive.set(night ? "#e0e7ff" : "#fff2c0");
+    glow.material.color.set(night ? "#c7d2fe" : m.sun);
+    sunLight.color.set(night ? "#c7d2fe" : "#fff1d0");
+    sunLight.intensity = night ? 0.9 : 2.4;
+    hemi.intensity = night ? 0.7 : 1.4;
+    sunBall.scale.setScalar(night ? 0.75 : 1);
+    // mountains and mist take the colour of the sky near the horizon
+    const mist = new Color(m.horizon).lerp(new Color(m.sky), 0.3);
+    if (!night) mist.lerp(new Color("#ffffff"), 0.18);
+    ranges.forEach((r) => {
+      const color = r.color.clone();
+      if (night) color.multiplyScalar(0.42);
+      paintRange(r, color, mist, r.spec.haze);
+    });
+    mistMat.color.copy(mist);
+    mistMat.opacity = night ? 0.6 : 1;
+    const cloud = night ? new Color("#94a3b8") : new Color("#ffffff").lerp(new Color(m.sky), 0.12);
+    clouds.forEach((c) => {
+      c.sprite.material.color.copy(cloud);
+      c.sprite.material.opacity = night ? 0.4 : 0.92;
+    });
+  };
+
+  const dummy = new Object3D();
+  const placeLeaf = (d, i, t) => {
+    dummy.position.set(d.x, d.y, d.z);
+    dummy.rotation.set(t * d.spin + d.phase, t * d.spin * 0.7 + d.phase * 2, Math.sin(t * 1.5 + d.phase) * 1.2);
+    dummy.updateMatrix();
+    falling.setMatrixAt(i, dummy.matrix);
+  };
+  const resetLeaf = (d, anywhere) => {
+    d.y = anywhere ? yAt(-1.8 + Math.random() * 3.6, d.z) : yAt(1.9 + Math.random() * 0.4, d.z);
+    d.x = -viewW / 2 - 0.8 + Math.random() * (viewW + 0.8);
   };
 
   let visible = true;
   let frameId = 0;
-  const start = performance.now();
+  let last = performance.now();
+  const start = last;
   const render = () => renderer.render(scene, camera);
+
+  const moveCows = (dt, t) => {
+    cows.forEach((c, i) => {
+      if (c.wait > 0) {
+        c.wait -= dt;
+        c.walking = Math.max(0, c.walking - dt * 2.5);
+        if (c.wait <= 0) {
+          // pick somewhere new to walk to
+          const span = c.max - c.min;
+          c.target = c.min + Math.random() * span;
+          if (Math.abs(c.target - c.x) < 0.5) c.target = c.x < c.min + span / 2 ? c.x + 0.8 : c.x - 0.8;
+          c.target = Math.min(c.max, Math.max(c.min, c.target));
+        }
+      } else {
+        const dx = c.target - c.x;
+        const want = dx >= 0 ? -0.35 : -Math.PI + 0.35; // three-quarter view, turning through facing us
+        c.yaw += (want - c.yaw) * Math.min(1, dt * 2.5);
+        if (Math.abs(dx) < 0.03) {
+          c.wait = 4 + Math.random() * 6; // stop and graze a while
+        } else if (Math.abs(want - c.yaw) < 0.25) {
+          const speed = 0.16;
+          c.x += Math.sign(dx) * Math.min(Math.abs(dx), speed * dt);
+          c.step += speed * dt * 26;
+          c.walking = Math.min(1, c.walking + dt * 2.5);
+        }
+      }
+      c.cow.position.set(c.x, 0, c.z);
+      c.cow.rotation.y = c.yaw;
+      const swing = Math.sin(c.step) * 0.45 * c.walking;
+      c.legs.forEach(({ hip, phase }) => (hip.rotation.z = phase ? -swing : swing));
+      c.body.position.y = Math.abs(Math.sin(c.step)) * 0.012 * c.walking;
+      const graze = (1 - c.walking) * Math.max(0, Math.sin(t * 0.5 + i * 2));
+      c.head.rotation.z = -0.15 - graze * 0.75 + Math.sin(c.step * 2) * 0.05 * c.walking;
+      c.tail.rotation.x = Math.sin(t * 2 + i) * 0.35;
+    });
+  };
 
   const frame = (now) => {
     frameId = requestAnimationFrame(frame);
-    if (!visible || document.hidden) return;
+    if (!visible || document.hidden) {
+      last = now;
+      return;
+    }
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
     const t = (now - start) / 1000;
-    sunNow.x += (sunWanted.x - sunNow.x) * 0.02;
-    sunNow.y += (sunWanted.y - sunNow.y) * 0.02;
-    placeSun();
+    lookNow.x += (lookWanted.x - lookNow.x) * 0.03;
+    lookNow.y += (lookWanted.y - lookNow.y) * 0.03;
+    placeView();
     if (animate) {
       waveFlag(t);
       trees.forEach(({ crown, slot }) => (crown.rotation.z = Math.sin(t * 0.8 + slot) * 0.03));
-      cows.forEach(({ head, tail }, i) => {
-        head.rotation.z = -0.5 - Math.max(0, Math.sin(t * 0.6 + i * 2)) * 0.5; // grazing
-        tail.rotation.x = Math.sin(t * 2 + i) * 0.4;
-      });
+      moveCows(dt, t);
       birds.forEach((b) => {
         const p = ((t * b.speed + b.offset) % 1.2) - 0.1;
         b.bird.position.set(-viewW / 2 + p * viewW, b.height + Math.sin(t * 1.3 + b.offset * 9) * 0.12, -3);
@@ -524,8 +1014,43 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
         b.left.rotation.x = flap;
         b.right.rotation.x = -flap;
       });
+      clumps.forEach(({ leaves }) =>
+        leaves.forEach(({ leaf, tilt, phase }) => (leaf.rotation.z = tilt + Math.sin(t * 1.1 + phase) * 0.05)),
+      );
+      clouds.forEach((c) => {
+        c.x += c.speed * dt;
+        const half = c.sprite.scale.x / 2;
+        if (c.x - half > viewW / 2 + 1) c.x = -viewW / 2 - half - 1;
+        c.sprite.position.set(c.x, yAt(c.sy, c.z), c.z);
+      });
+      for (let i = 0; i < falling.count; i++) {
+        const d = drift[i];
+        if (d.fresh) {
+          resetLeaf(d, true);
+          d.fresh = false;
+        }
+        d.y -= d.fall * dt;
+        d.x += (0.28 + Math.sin(t * 0.8 + d.phase) * 0.22) * dt;
+        if (d.y < yAt(-1.9, d.z) || d.x > viewW / 2 + 0.6) resetLeaf(d, false);
+        placeLeaf(d, i, t);
+      }
+      falling.instanceMatrix.needsUpdate = true;
     }
     render();
+  };
+
+  const placeStill = () => {
+    // without animation: cows, clouds and leaves where they would be at the start
+    moveCows(0, 0);
+    clouds.forEach((c) => c.sprite.position.set(c.x, yAt(c.sy, c.z), c.z));
+    for (let i = 0; i < falling.count; i++) {
+      if (drift[i].fresh) {
+        resetLeaf(drift[i], true);
+        drift[i].fresh = false;
+      }
+      placeLeaf(drift[i], i, 0);
+    }
+    falling.instanceMatrix.needsUpdate = true;
   };
 
   const resize = (w, h) => {
@@ -533,11 +1058,13 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
     height = Math.max(1, h);
     renderer.setSize(width, height, false);
     layout();
-    placeSun();
+    placeView();
+    if (!animate) placeStill();
     render();
   };
 
   applyMood();
+  placeView();
   if (animate) frameId = requestAnimationFrame(frame);
 
   return {
@@ -546,16 +1073,17 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
     setTempleAt: (f) => {
       templeFrac = f;
       layout();
+      placeView();
       render();
     },
     setSun: (x, y) => {
       // x, y are 0–1 across the screen; keep only a small share of the movement
-      sunWanted.x = Math.min(0.5, Math.max(-0.5, x - 0.5));
-      sunWanted.y = Math.min(0.5, Math.max(-0.5, y - 0.5));
+      lookWanted.x = Math.min(0.5, Math.max(-0.5, x - 0.5));
+      lookWanted.y = Math.min(0.5, Math.max(-0.5, y - 0.5));
       if (!animate) {
-        sunNow.x = sunWanted.x;
-        sunNow.y = sunWanted.y;
-        placeSun();
+        lookNow.x = lookWanted.x;
+        lookNow.y = lookWanted.y;
+        placeView();
         render();
       }
     },

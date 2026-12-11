@@ -153,7 +153,7 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
           <span ref={templeRef} className="-mb-2.5 block h-16 w-14 shrink-0 lg:h-24 lg:w-20 short:h-11 short:w-10">
             {flat && <TempleScene className="block size-full overflow-visible" />}
           </span>
-          <div className="min-w-0 pb-0.5">
+          <div className="title-plate min-w-0 pb-0.5">
             {/* Phones get the short name so it is never cut off */}
             <h1 className="font-title sky-ink text-lg font-bold leading-tight sm:truncate sm:text-xl lg:text-[1.75rem]">
               <span className="sm:hidden">{t.shortTitle}</span>

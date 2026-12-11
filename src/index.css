@@ -207,6 +207,18 @@ html:lang(en) body {
     opacity: 0;
   }
 }
+/* Over the 3D scene the title sits on a soft frosted plate, so it reads cleanly */
+.is-3d .title-plate {
+  margin-bottom: 0.2rem;
+  border-radius: 0.9rem;
+  padding: 0.2rem 0.75rem 0.3rem;
+  background: color-mix(in srgb, var(--sky-1) 58%, transparent);
+  -webkit-backdrop-filter: blur(6px) saturate(1.1);
+  backdrop-filter: blur(6px) saturate(1.1);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 4px 14px rgb(120 53 15 / 0.12);
+}
 /* Keep the title readable over the trees */
 .is-3d h1,
 .is-3d h1 + p {
