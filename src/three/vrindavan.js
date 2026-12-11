@@ -1,6 +1,6 @@
-// A small low-poly Vrindavan behind the header: an Odisha-style temple with a cloth flag that
-// waves, kadamba trees, tulsi and flowers, grazing cows, birds, the Yamuna and Govardhan hill.
-// The sun follows the mouse (or a finger on the header) and the shadows follow the sun.
+// A small low-poly Vrindavan behind the header: a temple after Puri's Jagannath temple with two
+// flags flying, kadamba trees, tulsi and flowers, grazing cows, birds, the Yamuna and Govardhan hill.
+// The sun rests behind the temple and leans gently towards the mouse; the shadows follow it.
 // Colours come from the verse's mood (CSS variables on <html>).
 //
 // Kept light: one directional light with one shadow map, simple shapes, at most 1.5× pixels,
@@ -50,84 +50,116 @@ const shadowy = (mesh, cast = true, receive = true) => {
   return mesh;
 };
 
-// --- Temple (rekha deula with a jagamohana porch) ---------------------------------------------
+// --- Temple, after the Jagannath temple at Puri ---------------------------------------------------
+// From the back: the tall curved main tower (deula) with ribbed faces, a big ribbed stone disc,
+// the golden pot, the blue Nila Chakra wheel and two flags; then the halls in front, each one
+// lower: the stepped-pyramid jagamohana, the nata mandapa and the bhoga mandapa.
 function makeTemple() {
   const temple = new Group();
-  const stone = mat("#e8b66e");
-  const stoneDark = mat("#c98a45");
-  const stoneLight = mat("#f3d29b");
+  const white = mat("#f4ede0");
+  const shade = mat("#ddd0bb");
+  const band = mat("#c9b79c");
+  const red = mat("#b3261e");
 
-  temple.add(shadowy(new Mesh(new BoxGeometry(1.9, 0.14, 1.5), stoneDark))).children[0].position.set(0, 0.07, 0.1);
+  // Wall around the temple
+  const base = shadowy(new Mesh(new BoxGeometry(2.3, 0.12, 1.5), mat("#c9a27a")));
+  base.position.set(0.35, 0.06, 0.05);
+  temple.add(base);
 
-  // Porch in front, with a stepped pyramid roof
-  const porch = new Group();
-  porch.add(shadowy(new Mesh(new BoxGeometry(0.85, 0.42, 0.7), stone)));
-  porch.children[0].position.y = 0.35;
-  for (let i = 0; i < 4; i++) {
-    const w = 0.95 - i * 0.2;
-    const tier = shadowy(new Mesh(new BoxGeometry(w, 0.09, w * 0.85), i % 2 ? stoneLight : stoneDark));
-    tier.position.y = 0.6 + i * 0.1;
-    porch.add(tier);
-  }
-  const porchTop = shadowy(new Mesh(new SphereGeometry(0.08, 8, 6), stoneLight));
-  porchTop.position.y = 1.0;
-  porch.add(porchTop);
-  porch.position.set(0.15, 0, 0.42);
-  temple.add(porch);
-
-  // Tall curved tower behind: square in plan (4 sides), bulging outline
+  // Main tower
   const tower = new Group();
-  tower.add(shadowy(new Mesh(new BoxGeometry(0.85, 0.45, 0.85), stone)));
-  tower.children[0].position.y = 0.36;
-  const profile = [];
-  for (let i = 0; i <= 10; i++) {
-    const t = i / 10;
-    profile.push(new Vector2(0.62 - 0.36 * t * t, 0.58 + t * 1.45));
+  const plinth = shadowy(new Mesh(new BoxGeometry(0.9, 0.5, 0.9), white));
+  plinth.position.y = 0.37;
+  tower.add(plinth);
+  const curve = (r0, r1) => {
+    const pts = [];
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12;
+      pts.push(new Vector2(r0 - (r0 - r1) * t * t, 0.62 + t * 1.55));
+    }
+    return pts;
+  };
+  // square body, plus a narrower one turned 45° so the middle of each face juts out (the ribs)
+  const body = shadowy(new Mesh(new LatheGeometry(curve(0.64, 0.3), 4), white));
+  body.rotation.y = Math.PI / 4;
+  tower.add(body);
+  const ribs = shadowy(new Mesh(new LatheGeometry(curve(0.56, 0.24), 4), shade));
+  tower.add(ribs);
+  for (let i = 1; i <= 6; i++) {
+    const t = i / 7;
+    const r = (0.64 - 0.34 * t * t) * 1.42;
+    const ring = shadowy(new Mesh(new BoxGeometry(r, 0.03, r), band), false);
+    ring.position.y = 0.62 + t * 1.55;
+    tower.add(ring);
   }
-  const curve = shadowy(new Mesh(new LatheGeometry(profile, 4), stone));
-  curve.rotation.y = Math.PI / 4;
-  tower.add(curve);
-  // horizontal bands on the tower
-  for (let i = 1; i < 5; i++) {
-    const t = i / 5;
-    const r = (0.62 - 0.36 * t * t) * 1.43;
-    const band = shadowy(new Mesh(new BoxGeometry(r, 0.035, r), stoneDark), false);
-    band.position.y = 0.58 + t * 1.45;
-    tower.add(band);
-  }
-  // amalaka (ribbed stone disc), pot, wheel and pole
-  const amalaka = shadowy(new Mesh(new CylinderGeometry(0.3, 0.3, 0.1, 18), stoneLight));
-  amalaka.position.y = 2.08;
+  const neck = shadowy(new Mesh(new CylinderGeometry(0.2, 0.24, 0.1, 12), shade));
+  neck.position.y = 2.22;
+  tower.add(neck);
+  const amalaka = shadowy(new Mesh(new CylinderGeometry(0.36, 0.36, 0.14, 20), white));
+  amalaka.position.y = 2.33;
   tower.add(amalaka);
-  const pot = shadowy(new Mesh(new SphereGeometry(0.09, 10, 8), mat("#d4a017", { metalness: 0.4, roughness: 0.4 })));
-  pot.position.y = 2.22;
+  const cap = shadowy(new Mesh(new CylinderGeometry(0.12, 0.3, 0.08, 16), shade));
+  cap.position.y = 2.44;
+  tower.add(cap);
+  const pot = shadowy(new Mesh(new SphereGeometry(0.1, 12, 8), mat("#d4a017", { metalness: 0.45, roughness: 0.35 })));
+  pot.position.y = 2.56;
   tower.add(pot);
-  const wheel = shadowy(new Mesh(new TorusGeometry(0.1, 0.022, 6, 16), mat("#b45309", { metalness: 0.3 })));
-  wheel.position.y = 2.4;
-  tower.add(wheel);
-  const pole = shadowy(new Mesh(new CylinderGeometry(0.014, 0.014, 1.0, 6), mat("#7c2d12")));
-  pole.position.y = 2.72;
+  // Nila Chakra: a blue-grey wheel with eight spokes, facing out
+  const chakra = new Group();
+  chakra.add(shadowy(new Mesh(new TorusGeometry(0.14, 0.022, 6, 24), mat("#5b7fa6", { metalness: 0.5, roughness: 0.4 }))));
+  for (let i = 0; i < 4; i++) {
+    const spoke = new Mesh(new BoxGeometry(0.28, 0.014, 0.014), mat("#5b7fa6", { metalness: 0.5 }));
+    spoke.rotation.z = (i * Math.PI) / 4;
+    chakra.add(spoke);
+  }
+  chakra.position.y = 2.82;
+  tower.add(chakra);
+  const pole = shadowy(new Mesh(new CylinderGeometry(0.013, 0.013, 0.62, 6), mat("#6b3a1f")));
+  pole.position.y = 3.05;
   tower.add(pole);
-  tower.position.set(-0.15, 0, -0.2);
+  tower.position.set(-0.2, 0, -0.15);
   temple.add(tower);
 
-  // Flags like on the Jagannath temple at Puri: several long, tapering flags tied one above the
-  // other on the pole, flying out in the wind. Each is a strip of cloth moved by a travelling wave.
+  // Halls in front, stepping down: stepped pyramid roofs topped with a small bell shape and pot
+  const hall = (x, size, wallH, tiers) => {
+    const g = new Group();
+    const wall = shadowy(new Mesh(new BoxGeometry(size, wallH, size * 0.9), white));
+    wall.position.y = 0.12 + wallH / 2;
+    g.add(wall);
+    const door = new Mesh(new BoxGeometry(size * 0.22, wallH * 0.6, 0.02), red);
+    door.position.set(0, 0.12 + wallH * 0.3, (size * 0.9) / 2 + 0.005);
+    g.add(door);
+    let y = 0.12 + wallH;
+    for (let i = 0; i < tiers; i++) {
+      const w = size * (1.08 - i * (0.7 / tiers));
+      const tier = shadowy(new Mesh(new BoxGeometry(w, 0.07, w * 0.9), i % 2 ? shade : white));
+      tier.position.y = y + 0.035;
+      g.add(tier);
+      y += 0.075;
+    }
+    const bell = shadowy(new Mesh(new SphereGeometry(size * 0.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), white));
+    bell.position.y = y;
+    g.add(bell);
+    const top = shadowy(new Mesh(new SphereGeometry(0.045, 8, 6), mat("#d4a017", { metalness: 0.4 })));
+    top.position.y = y + size * 0.2 + 0.03;
+    g.add(top);
+    g.position.set(x, 0, 0.25);
+    return g;
+  };
+  temple.add(hall(0.55, 0.78, 0.42, 6)); // jagamohana
+  temple.add(hall(1.15, 0.5, 0.3, 4)); // nata mandapa
+  temple.add(hall(1.55, 0.38, 0.24, 3)); // bhoga mandapa
+
+  // Two flags, as at Puri: long pennants with the moon and sun, flying from the pole above the wheel
+  const POLE_X = -0.2 + 0.013;
   const FLAGS = [
-    { len: 2.0, h: 0.22, y: 3.18, color: "#e8590c", phase: 0 },
-    { len: 1.75, h: 0.19, y: 3.06, color: "#c1121f", phase: 1.3 },
-    { len: 1.5, h: 0.17, y: 2.95, color: "#f59f00", phase: 2.4 },
-    { len: 1.3, h: 0.15, y: 2.85, color: "#d9480f", phase: 3.3 },
-    { len: 1.1, h: 0.13, y: 2.76, color: "#b5179e", phase: 4.1 },
+    { len: 1.25, h: 0.26, y: 3.34, color: "#e4570f", phase: 0 },
+    { len: 1.0, h: 0.21, y: 3.17, color: "#b3261e", phase: 1.9 },
   ].map((spec) => {
-    const geo = new PlaneGeometry(spec.len, spec.h, 28, 2);
+    const geo = new PlaneGeometry(spec.len, spec.h, 28, 3);
     geo.translate(spec.len / 2, -spec.h / 2, 0);
-    const mesh = shadowy(
-      new Mesh(geo, new MeshLambertMaterial({ map: flagTexture(spec.color), side: DoubleSide })),
-      true,
-      false,
-    );
-    mesh.position.set(-0.15 + 0.014, spec.y, -0.2 + 0.01);
+    const mesh = shadowy(new Mesh(geo, new MeshLambertMaterial({ map: flagTexture(spec.color), side: DoubleSide })), true, false);
+    mesh.position.set(POLE_X, spec.y, -0.15 + 0.01);
     temple.add(mesh);
     return { ...spec, geo, base: geo.attributes.position.array.slice() };
   });
@@ -139,13 +171,13 @@ function makeTemple() {
         const x = fl.base[i * 3];
         const y = fl.base[i * 3 + 1];
         const f = x / fl.len; // 0 at the pole, 1 at the tip
-        const taper = 1 - f * 0.85; // comes to a point at the tip
-        const w = f * 4.2 - time * 3.2 + fl.phase; // the wave travels from the pole to the tip
+        const taper = 1 - f * 0.8; // narrows to a point
+        const w = f * 3.6 - time * 2.6 + fl.phase; // the wave travels from the pole to the tip
         pos.setXYZ(
           i,
-          x * (1 - 0.04 * Math.abs(Math.sin(w))), // cloth bunches a little as it folds
-          y * taper + Math.sin(w * 0.8) * 0.06 * f - 0.12 * f * f, // flutter, and the tip sags a little
-          Math.sin(w) * 0.16 * f, // in and out of the wind
+          x * (1 - 0.03 * Math.abs(Math.sin(w))),
+          y * taper + Math.sin(w * 0.8) * 0.045 * f - 0.08 * f * f,
+          Math.sin(w) * 0.12 * f,
         );
       }
       pos.needsUpdate = true;
@@ -400,7 +432,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
 
     templeX = xAt(templeFrac);
     temple.position.set(templeX, 0, 0);
-    temple.scale.setScalar(1);
+    temple.scale.setScalar(0.9);
     hill.position.set(xAt(0.78), -0.35, -5);
 
     // trees: a row behind, with gaps, plus a few in front at the sides
@@ -413,7 +445,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06 } = {}
       tree.position.set(xAt(f), 0, front ? 0.6 : -1.3 - (slot % 3) * 0.35);
       tree.rotation.y = slot;
     });
-    tulsis.forEach((t, i) => t.position.set(xAt(templeFrac) + 1.1 + i * 0.35, 0, 0.9));
+    tulsis.forEach((t, i) => t.position.set(xAt(templeFrac) + 2.0 + i * 0.32, 0, 0.95));
     cows[0].cow.position.set(xAt(0.42), 0, 0.5);
     cows[0].cow.rotation.y = 0.3;
     cows[1].cow.position.set(xAt(0.6), 0, -0.4);
