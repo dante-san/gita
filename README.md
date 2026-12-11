@@ -68,9 +68,10 @@ Live site: https://dante-san.github.io/gita/
   downloads all 18 chapters of the current language. The site can be installed as an app
   (`public/manifest.webmanifest`, icons in `public/icons/`).
 - **Older phones**: the 3D header runs a lighter version on phones and weak computers (30 frames a
-  second, sharper-but-cheaper pixels, fewer leaves and grass), slows to 12 frames a second after 45
-  seconds untouched, stops when scrolled away, and is skipped on very slow internet or Data Saver.
-  If a device still can't keep up, it switches to the drawn temple. Add `?scene=keep` to an address
+  second, sharper-but-cheaper pixels, fewer leaves and grass), stops when scrolled away or the tab
+  is hidden, and is skipped on very slow internet or Data Saver. A speed check 5 seconds after
+  start (using the middle frame time, so one busy moment doesn't count) steps down to the lighter
+  version, and then to the drawn temple, only if the device is clearly too slow twice in a row. Add `?scene=keep` to an address
   to turn this off for testing.
 
 ## Run locally

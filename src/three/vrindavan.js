@@ -1022,12 +1022,12 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
     });
   };
 
-  // Frame rate: 60 (30 in lite mode), and only 12 once nobody has touched the page for a while,
-  // to save battery. A short check after start-up steps down if the device can't keep up.
+  // Frame rate: 60, or 30 in lite mode. A speed check after loading has settled steps down to lite
+  // mode only if the device is clearly too slow, and to the drawn temple only if even that is.
+  // It uses the middle (median) frame time, so one busy moment (opening search, starting audio,
+  // changing language) is not mistaken for a slow device.
   let fps = lite ? 30 : 60;
-  let lastPoke = performance.now();
-  const IDLE_AFTER = 45000;
-  const check = { frames: 0, total: 0, from: performance.now() + 1500 };
+  const check = { gaps: [], from: performance.now() + 5000, slow: 0 };
   const goLite = () => {
     lite = true;
     fps = 30;
@@ -1036,17 +1036,20 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
     layout();
   };
   const watch = (now, gap) => {
-    if (!check || now < check.from || gap > 250) return; // skip start-up and tab switches
-    check.frames += 1;
-    check.total += gap;
-    if (check.frames < 60) return;
-    const avg = check.total / check.frames;
-    const target = 1000 / fps;
-    check.frames = 0;
-    check.total = 0;
-    if (avg < target * 1.6) {
+    if (now < check.from || gap > 250) return; // skip loading time and tab switches
+    check.gaps.push(gap);
+    if (check.gaps.length < 120) return;
+    const sorted = check.gaps.sort((a, b) => a - b);
+    const middle = sorted[sorted.length >> 1];
+    check.gaps = [];
+    if (middle < (1000 / fps) * 1.6) {
       check.from = Infinity; // fine: stop checking
-    } else if (!lite) {
+      return;
+    }
+    check.slow += 1;
+    if (check.slow < 2) return; // must be slow twice in a row
+    check.slow = 0;
+    if (!lite) {
       goLite();
       check.from = now + 1000;
     } else {
@@ -1061,15 +1064,15 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
       last = now;
       return;
     }
-    const want = now - lastPoke > IDLE_AFTER ? 12 : fps;
-    if (now - last < 1000 / want - 2) return;
+    if (now - last < 1000 / fps - 2) return;
     const gap = now - last;
     const dt = Math.min(0.1, gap / 1000);
     last = now;
-    if (want === fps) watch(now, gap);
+    watch(now, gap);
     const t = (now - start) / 1000;
-    lookNow.x += (lookWanted.x - lookNow.x) * 0.03;
-    lookNow.y += (lookWanted.y - lookNow.y) * 0.03;
+    const ease = 1 - Math.pow(0.97, dt * 60); // same feel at any frame rate
+    lookNow.x += (lookWanted.x - lookNow.x) * ease;
+    lookNow.y += (lookWanted.y - lookNow.y) * ease;
     placeView();
     if (animate) {
       // Wind: a steady breeze from the left with slow gusts; everything leans and moves with it
@@ -1145,8 +1148,6 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
   return {
     resize,
     setVisible: (v) => (visible = v),
-    // someone touched, scrolled or typed: back to the full frame rate
-    poke: () => (lastPoke = performance.now()),
     setTempleAt: (f) => {
       templeFrac = f;
       layout();

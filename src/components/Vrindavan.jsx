@@ -52,10 +52,6 @@ const Vrindavan = ({ templeRef, onFail }) => {
       world.setSun(e.clientX / window.innerWidth, 1 - e.clientY / window.innerHeight);
     };
     window.addEventListener("pointermove", onMove, { passive: true });
-    // full speed again when someone is using the page (it slows down when left alone)
-    const poke = () => world.poke();
-    const busy = ["pointerdown", "keydown", "wheel", "touchstart", "scroll"];
-    busy.forEach((ev) => window.addEventListener(ev, poke, { passive: true, capture: true }));
 
     // Follow the verse's mood; the CSS colours fade over about a second, so follow them a few times
     let fade;
@@ -80,7 +76,6 @@ const Vrindavan = ({ templeRef, onFail }) => {
       io.disconnect();
       clearInterval(fade);
       window.removeEventListener("pointermove", onMove);
-      busy.forEach((ev) => window.removeEventListener(ev, poke, { capture: true }));
       world.dispose();
     };
   }, [templeRef]);
