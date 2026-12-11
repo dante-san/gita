@@ -1,6 +1,6 @@
 /* ---------------------------------------------------------------------------------------------
-   Read mode: the whole screen, a deep sky in the verse's colours with slow drifting light, a
-   turning Konark wheel, a pattern for the chapter and rising specks; the verse fades in and out.
+   Read mode: the whole screen, a deep sky in the chapter's colours with slow drifting light, a
+   turning mandala and rising specks; the verse fades in and out.
    --------------------------------------------------------------------------------------------- */
 @property --read-deep { syntax: "<color>"; inherits: true; initial-value: #0d0718; }
 @property --read-a { syntax: "<color>"; inherits: true; initial-value: #b45309; }
@@ -72,43 +72,18 @@
     transform: translate(-14vmax, -12vmax) scale(1.12);
   }
 }
-/* the chapter's pattern: small motifs over the whole sky, drifting very slowly */
-.read-pattern {
-  position: absolute;
-  inset: -160px;
-  background: var(--read-gold);
-  opacity: 0.075;
-  -webkit-mask: var(--read-pattern) 0 0 / 150px 150px repeat;
-  mask: var(--read-pattern) 0 0 / 150px 150px repeat;
-  animation:
-    read-fade 2.4s ease both,
-    read-pattern-drift 90s linear infinite;
-  will-change: transform;
-}
-@keyframes read-pattern-drift {
-  to {
-    transform: translate(150px, -150px);
-  }
-}
-@keyframes read-fade {
-  from {
-    opacity: 0;
-  }
-}
-/* the Konark wheel: the wheel of time, turning slowly behind the verse */
-.read-wheel {
+.read-mandala {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 118vmin;
-  height: 118vmin;
-  margin: -59vmin 0 0 -59vmin;
-  background: radial-gradient(circle, color-mix(in oklab, var(--read-gold) 70%, white) 0%, var(--read-gold) 45%, color-mix(in oklab, var(--read-gold) 60%, var(--read-a)) 100%);
-  opacity: 0.16;
-  -webkit-mask: url("../assets/patterns/konark.svg") center / contain no-repeat;
-  mask: url("../assets/patterns/konark.svg") center / contain no-repeat;
-  animation: read-spin 300s linear infinite;
-  will-change: transform;
+  width: 130vmin;
+  height: 130vmin;
+  margin: -65vmin 0 0 -65vmin;
+  background: radial-gradient(circle, color-mix(in oklab, var(--read-gold) 80%, white), var(--read-a));
+  opacity: 0.09;
+  -webkit-mask: url("../assets/patterns/mandala.svg") center / contain no-repeat;
+  mask: url("../assets/patterns/mandala.svg") center / contain no-repeat;
+  animation: read-spin 260s linear infinite;
 }
 @keyframes read-spin {
   to {
@@ -119,8 +94,8 @@
   position: absolute;
   bottom: -12px;
   border-radius: 50%;
-  background: color-mix(in oklab, var(--read-gold) 60%, white);
-  box-shadow: 0 0 10px 3px color-mix(in oklab, var(--read-gold) 55%, transparent);
+  background: #ffe7a8;
+  box-shadow: 0 0 10px 3px rgba(255, 214, 140, 0.55);
   opacity: 0;
   animation: read-rise linear infinite;
 }
@@ -235,8 +210,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .read-glow,
-  .read-wheel,
-  .read-pattern {
+  .read-mandala {
     animation: none;
   }
   .read-specks {

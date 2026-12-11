@@ -71,14 +71,12 @@ Live site: https://dante-san.github.io/gita/
 - **Verse of the day**: same verse for everyone on a given day, linked under the picture in the
   search sheet. A red dot on the magnifier means today's verse is not seen yet.
 - **Read mode** (button with a book in full-screen corners): the whole screen, one verse at a time
-  (shloka, then meaning) over a slowly moving background in the verse's colours. Swipe, arrow keys,
+  (shloka, then meaning) over a slowly moving background in the chapter's colours. Swipe, arrow keys,
   space or the screen's sides move between verses; Esc closes and the page follows to the last
   verse read. "Listen" plays the recitation (the music goes quiet meanwhile); "Move on by itself"
   turns the page after the recitation, or after about the time it takes to read the verse.
-  Behind the verse the Konark wheel (the wheel of time) turns slowly. Each chapter has its own
-  colours and a faint pattern that fits it (conches for chapter 1, flames for 4, lamps for 6,
-  pearls for 7, stars for 11, peepal leaves for 15 …), set in `src/constants/chapterThemes.js`;
-  the drawings are in `src/assets/patterns/` (`konark.svg`, `ch-*.svg`).
+  Behind the verse a faint mandala turns slowly and warm sparks rise. Each chapter has its own
+  colours that fit it, set in `src/constants/chapterThemes.js`.
   Code: `src/components/ReadMode.jsx` and `ReadMode.css`, loaded only when opened.
 - **Read mode music** (`src/utils/devotionalMusic.js`): made in the browser with the Web Audio API,
   so there is nothing to download and no copyright: a tanpura (Pa–Sa–Sa–low Sa), a soft drone, a

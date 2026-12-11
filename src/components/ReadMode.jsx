@@ -209,7 +209,7 @@ const ReadMode = ({ lang, chapter, verse, onClose }) => {
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(e.clientY - s.y) * 1.5) (dx < 0 ? goNext : goPrev)();
   };
 
-  const shownChapter = entry ? entry.chapter : chapter; // each chapter has its own colours and pattern
+  const shownChapter = entry ? entry.chapter : chapter; // each chapter has its own colours
   const btn = "inline-flex h-11 min-w-11 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/20 backdrop-blur-md hover:bg-white/20 cursor-pointer transition";
 
   return (
@@ -234,9 +234,7 @@ const ReadMode = ({ lang, chapter, verse, onClose }) => {
         <div className="read-glow read-glow-1" />
         <div className="read-glow read-glow-2" />
         <div className="read-glow read-glow-3" />
-        {/* the chapter's pattern (fades in when the chapter changes), and the Konark wheel: time turning */}
-        <div key={shownChapter} className="read-pattern" />
-        <div className="read-wheel" />
+        <div className="read-mandala" />
         <div className="read-specks">
           {SPECKS.map((s, i) => (
             <span key={i} style={{ left: s.left, animationDelay: s.delay, animationDuration: s.duration, width: s.size, height: s.size }} />
