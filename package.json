@@ -13,6 +13,12 @@
     "cards": "node scripts/share-cards.mjs"
   },
   "dependencies": {
+    "@fontsource/baloo-bhaina-2": "5.3.1",
+    "@fontsource/baloo-tammudu-2": "5.3.1",
+    "@fontsource/crimson-pro": "5.3.1",
+    "@fontsource/noto-sans-oriya": "5.3.1",
+    "@fontsource/noto-sans-telugu": "5.3.1",
+    "@fontsource/noto-serif": "5.3.1",
     "@tailwindcss/vite": "^4.1.17",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

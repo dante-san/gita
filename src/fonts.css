@@ -1,0 +1,19 @@
+/* Fonts are served from this site (no trip to Google), which saves time on slow mobile data.
+   Each file only downloads when the page actually shows letters it covers (Odia, Telugu, Latin...),
+   so an English reader never downloads the Odia font and the other way round. */
+@import "@fontsource/crimson-pro/400.css";
+@import "@fontsource/crimson-pro/600.css";
+@import "@fontsource/crimson-pro/700.css";
+@import "@fontsource/noto-serif/400.css";
+@import "@fontsource/noto-serif/500.css";
+@import "@fontsource/noto-serif/600.css";
+@import "@fontsource/noto-sans-oriya/400.css";
+@import "@fontsource/noto-sans-oriya/500.css";
+@import "@fontsource/noto-sans-oriya/600.css";
+@import "@fontsource/noto-sans-oriya/700.css";
+@import "@fontsource/noto-sans-telugu/400.css";
+@import "@fontsource/noto-sans-telugu/500.css";
+@import "@fontsource/noto-sans-telugu/600.css";
+@import "@fontsource/noto-sans-telugu/700.css";
+@import "@fontsource/baloo-bhaina-2/700.css";
+@import "@fontsource/baloo-tammudu-2/700.css";
