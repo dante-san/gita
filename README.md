@@ -67,13 +67,26 @@ npm run dev          # http://localhost:5173/gita/
 Without a key the app still works; the AI panel just says "coming soon". To use another model, set
 `VITE_GEMINI_MODEL` (default `gemini-flash-lite-latest`, which follows Google's current free Flash-Lite model).
 
-## Deploy the site (GitHub Pages)
+## Publish the site (GitHub Pages, automatic)
 
-```bash
-npm run deploy       # builds and pushes dist/ to the gh-pages branch
-```
+The site publishes itself with GitHub Actions (`.github/workflows/deploy.yml`):
 
-`vite.config.js` sets `base: "/gita/"` to match the repo name. Change it if the repo is renamed.
+- every push to `main`,
+- once a day (so fixes made in the admin panel go live),
+- or by hand: GitHub → Actions → "Publish site" → Run workflow.
+
+It checks the code, builds every page, makes sure the first download is still small
+(`npm run size`), and publishes. Nothing is published from your own computer any more.
+
+One-time setup on GitHub:
+
+1. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+2. Settings → Secrets and variables → Actions → **Variables**: add the `VITE_FIREBASE_*` values
+   (see "Turn on Firebase" below). They are public by design, so variables are fine.
+3. Until the AI moves to Firebase: **Secrets** → `VITE_GEMINI_API_KEY`.
+
+`vite.config.js` sets `base: "/gita/"` to match the repo name. Change it (and `src/constants/site.js`)
+if the repo is renamed.
 
 ## Update the verse data
 
