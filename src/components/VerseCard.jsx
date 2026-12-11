@@ -206,7 +206,7 @@ const VerseCard = ({
 
   return (
     <article
-      className={`card relative shrink-0 overflow-hidden rounded-2xl transition-opacity duration-200 ${loading ? "opacity-60 delay-150" : ""}`}
+      className={`card relative shrink-0 overflow-hidden rounded-2xl transition-opacity duration-200 ${enter === "enter-up" ? "" : enter} ${loading ? "opacity-60 delay-150" : ""}`}
       aria-busy={loading}
     >
       <div className="toran" aria-hidden="true" />
@@ -242,7 +242,8 @@ const VerseCard = ({
         </button>
       </div>
 
-      <div key={lang} className={enter}>
+      {/* A new verse turns the whole card in; a language change only fades the text */}
+      <div key={lang} className={enter === "enter-up" ? enter : ""}>
         {showVerse ? (
           <VerseText entry={entry} audio={audio} t={t} />
         ) : (

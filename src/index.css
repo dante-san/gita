@@ -245,17 +245,19 @@ body {
   }
 }
 
-/* A new verse slides in from the side it came from */
+/* The new page turns in from the side you are moving to, like a page of a book */
 @keyframes enter-next {
   from {
     opacity: 0;
-    transform: translateX(24px);
+    transform: perspective(1200px) translateX(48px) rotateY(-14deg);
+    transform-origin: right center;
   }
 }
 @keyframes enter-prev {
   from {
     opacity: 0;
-    transform: translateX(-24px);
+    transform: perspective(1200px) translateX(-48px) rotateY(14deg);
+    transform-origin: left center;
   }
 }
 @keyframes enter-up {
@@ -265,10 +267,10 @@ body {
   }
 }
 .enter-next {
-  animation: enter-next 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: enter-next 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .enter-prev {
-  animation: enter-prev 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: enter-prev 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .enter-up {
   animation: enter-up 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;

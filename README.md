@@ -10,7 +10,9 @@ Live site: https://dante-san.github.io/gita/
 ## How it works
 
 - **One screen, no page scrolling.** The verse sits on top. On phones, translation, word meanings,
-  commentary and "Ask AI" are tabs below it, and you swipe left or right to change verse. On big
+  commentary and "Ask AI" are tabs below it. Change verse like turning a page: the card follows
+  your finger and springs back if you let go early. On computers the arrow buttons, ← → keys and a
+  two-finger sideways swipe on a trackpad turn the page the same way (`src/utils/usePageTurn.js`). On big
   screens all the text sits in one scrolling box and the AI has its own column.
 - **Verses** are stored in the app itself (`public/data/<lang>/<chapter>.json`), so the site does not
   call any outside API to show them. No CORS errors, nothing breaks if an outside API goes down.

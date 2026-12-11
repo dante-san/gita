@@ -12,7 +12,7 @@ import { moodOf, moodVars } from "./constants/moods";
 import { FIRST_VERSE, firstVisit, navigate, nextPosition, parsePath, prevPosition, saveLang, savedPosition, savePosition, subscribeRoute } from "./utils/route";
 import { shareVerse } from "./utils/share";
 import { useKeepPlaying } from "./utils/useKeepPlaying";
-import { useSwipe } from "./utils/useSwipe";
+import { usePageTurn } from "./utils/usePageTurn";
 import { useTextSize } from "./utils/useTextSize";
 import { visibleTab } from "./utils/tabs";
 
@@ -84,8 +84,9 @@ const App = () => {
   const prev = entry ? prevPosition(entry.chapter, entry.verse_no) : null;
   const next = entry ? nextPosition(entry.chapter, entry.verse_no) : null;
 
-  // Swipe left / right on phones to turn to the next / previous verse
-  const swipe = useSwipe({ onLeft: next ? () => go(next) : null, onRight: prev ? () => go(prev) : null });
+  // Turning pages: finger drag on phones; buttons, arrow keys and trackpad swipes everywhere
+  const [column, setColumn] = useState(null);
+  const page = usePageTurn({ column, onNext: next ? () => go(next) : null, onPrevious: prev ? () => go(prev) : null });
 
   // When a verse's recitation ends and "keep playing" is on, go on to the next one and play it
   const onVerseEnded = () => {
@@ -103,23 +104,23 @@ const App = () => {
   // A first-time visitor lands on 2.47; offer the start of the book too
   const showStartHere = firstVisit && chapter === FIRST_VERSE.chapter && verse === FIRST_VERSE.verse;
 
+  const turnRef = useRef(page.turn);
+  useEffect(() => {
+    turnRef.current = page.turn;
+  });
+
   // Left / right arrow keys move between verses (but not while typing)
   useEffect(() => {
     if (!entry) return;
     const onKey = (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.target.closest?.('input, textarea, select, [contenteditable], [role="tab"]')) return;
-      const pos =
-        e.key === "ArrowLeft"
-          ? prevPosition(entry.chapter, entry.verse_no)
-          : e.key === "ArrowRight"
-            ? nextPosition(entry.chapter, entry.verse_no)
-            : null;
-      if (pos) navigate({ lang, ...pos });
+      if (e.key === "ArrowLeft") turnRef.current(-1);
+      else if (e.key === "ArrowRight") turnRef.current(1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [entry, lang]);
+  }, [entry]);
 
   // The page takes on the colours of the verse's mood
   const mood = entry ? moodOf(entry.chapter, entry.verse_no[0]) : null;
@@ -195,15 +196,15 @@ const App = () => {
           ) : (
             <div className="mx-auto flex h-full min-h-0 max-w-[96rem] flex-col gap-2 sm:gap-3 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-5">
               {/* Reading column */}
-              <div {...swipe} className={`flex min-h-0 flex-col gap-2 sm:gap-3 ${aiOpen ? "shrink-0 lg:shrink" : "flex-1"}`}>
+              <div ref={setColumn} className={`flex min-h-0 touch-pan-y flex-col gap-2 sm:gap-3 ${aiOpen ? "shrink-0 lg:shrink" : "flex-1"}`}>
                 <VerseCard
                   key={`${entry.chapter}-${entry.verse_no[0]}`}
                   lang={lang}
                   entry={entry}
                   loading={loading}
                   enter={result.enter}
-                  onPrevious={prev ? () => go(prev) : null}
-                  onNext={next ? () => go(next) : null}
+                  onPrevious={prev ? () => page.turn(-1) : null}
+                  onNext={next ? () => page.turn(1) : null}
                   autoStart={autoStart}
                   onAutoStarted={() => setPlayFor(null)}
                   onEnded={onVerseEnded}
