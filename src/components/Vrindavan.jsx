@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { createVrindavan } from "../three/vrindavan";
+import { journeyOf } from "../constants/gitaData";
 
 // The 3D Vrindavan behind the header. Loaded only after the page is up, and only on devices
 // that can draw it comfortably (see canShow3D in Header). If 3D fails to start, calls onFail
@@ -12,8 +13,12 @@ const liteDevice = () => {
   return touch || cores <= 4 || memory <= 4;
 };
 
-const Vrindavan = ({ templeRef, onFail }) => {
+const Vrindavan = ({ templeRef, onFail, chapter, verse }) => {
   const canvasRef = useRef(null);
+  const worldRef = useRef(null);
+  // the boat on the river: how far the reader is through the Gita
+  const journey = journeyOf(chapter, verse);
+  const journeyRef = useRef(journey);
   const failRef = useRef(onFail);
   useEffect(() => {
     failRef.current = onFail;
@@ -34,6 +39,8 @@ const Vrindavan = ({ templeRef, onFail }) => {
       failRef.current?.();
       return;
     }
+    worldRef.current = world;
+    world.setJourney(journeyRef.current);
 
     // Keep the 3D temple where the drawn one stands, and fill the header's size
     const fit = () => {
@@ -89,8 +96,14 @@ const Vrindavan = ({ templeRef, onFail }) => {
       clearInterval(fade);
       window.removeEventListener("pointermove", onMove);
       world.dispose();
+      worldRef.current = null;
     };
   }, [templeRef]);
+
+  useEffect(() => {
+    journeyRef.current = journey;
+    worldRef.current?.setJourney(journey);
+  }, [journey]);
 
   return <canvas ref={canvasRef} aria-hidden="true" className="vrindavan pointer-events-none absolute inset-0 size-full" />;
 };

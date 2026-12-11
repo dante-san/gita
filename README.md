@@ -29,7 +29,14 @@ Live site: https://dante-san.github.io/gita/
   isometric game; a breeze with gusts moves grass, trees, leaves, flag and clouds together; the mouse moves
   only the sun (and so the shadows) and slides the clouds, kadamba trees, tulsi, flowers, grazing cows, birds, the Yamuna and
   Govardhan hill. The sun rests behind the temple and leans gently towards the mouse (or a finger on the header), so the shadows drift a little; it
-  takes the verse's mood colours and becomes a moon in the cosmic mood. It loads only after the page
+  takes the verse's mood colours and becomes a moon in the cosmic mood. The temple stands on a stone
+  ghat with broad steps down into the Yamuna, which winds across the meadow in S-bends. A boatman rows an
+  old wooden boat along it: where the boat is shows how far you are through the whole Gita (far right at
+  1.1, tied up at the ghat at 18.78), and he rows each time you move on. Devotees in saffron robes do
+  sankirtan in the meadow (drum, small cymbals, raised arms, "Hare Krishna" floating up), and one does
+  aarti at the ghat. The scene is full height at first and shrinks once you scroll the verse's text.
+  Under it is a toolbar: the chapter and verse picker, search, read mode, and an "Aa" menu for the
+  language and the text size. It loads only after the page
   is ready, separately from the main code, and only on devices that can run it smoothly; others
   (and anyone who asks for less motion or to save data) see the light drawn temple instead. New verses slide in from the side you moved
   to. All motion stops if the device asks for reduced motion.

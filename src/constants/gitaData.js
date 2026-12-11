@@ -150,3 +150,11 @@ export const chaptersData = {
 export const TOTAL_CHAPTERS = chaptersData.chapters.length;
 
 export const verseCount = (chapter) => chaptersData.chapters[chapter - 1]?.verses ?? 0;
+
+// How far through the whole Gita a verse is: 0 at 1.1, 1 at the last verse of chapter 18
+const TOTAL_VERSES = chaptersData.chapters.reduce((n, c) => n + c.verses, 0);
+export const journeyOf = (chapter, verse) => {
+  let before = 0;
+  for (let c = 1; c < chapter; c++) before += verseCount(c);
+  return Math.min(1, Math.max(0, (before + Number(verse) - 1) / (TOTAL_VERSES - 1)));
+};
