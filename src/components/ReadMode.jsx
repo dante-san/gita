@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { LANGS } from "../constants/i18n";
-import { moodOf, moodVars } from "../constants/moods";
+import { themeVars } from "../constants/chapterThemes";
 import { getVerse, prefetchChapter } from "../utils/api";
 import { nextPosition, prevPosition } from "../utils/route";
 import { formatVerse, formatVerseNo } from "../utils/utils";
@@ -209,7 +209,7 @@ const ReadMode = ({ lang, chapter, verse, onClose }) => {
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(e.clientY - s.y) * 1.5) (dx < 0 ? goNext : goPrev)();
   };
 
-  const mood = entry ? moodOf(entry.chapter, entry.verse_no[0]) : moodOf(chapter, verse);
+  const shownChapter = entry ? entry.chapter : chapter; // each chapter has its own colours and pattern
   const btn = "inline-flex h-11 min-w-11 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/20 backdrop-blur-md hover:bg-white/20 cursor-pointer transition";
 
   return (
@@ -220,7 +220,7 @@ const ReadMode = ({ lang, chapter, verse, onClose }) => {
       aria-modal="true"
       aria-label={t.readMode}
       lang={lang === "odia" ? "or" : lang === "telugu" ? "te" : "en"}
-      style={moodVars(mood)}
+      style={themeVars(shownChapter)}
       data-ui={ui ? "on" : "off"}
       onPointerMove={wake}
       onPointerDown={(e) => {
@@ -234,7 +234,9 @@ const ReadMode = ({ lang, chapter, verse, onClose }) => {
         <div className="read-glow read-glow-1" />
         <div className="read-glow read-glow-2" />
         <div className="read-glow read-glow-3" />
-        <div className="read-mandala" />
+        {/* the chapter's pattern (fades in when the chapter changes), and the Konark wheel: time turning */}
+        <div key={shownChapter} className="read-pattern" />
+        <div className="read-wheel" />
         <div className="read-specks">
           {SPECKS.map((s, i) => (
             <span key={i} style={{ left: s.left, animationDelay: s.delay, animationDuration: s.duration, width: s.size, height: s.size }} />

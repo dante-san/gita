@@ -75,6 +75,10 @@ Live site: https://dante-san.github.io/gita/
   space or the screen's sides move between verses; Esc closes and the page follows to the last
   verse read. "Listen" plays the recitation (the music goes quiet meanwhile); "Move on by itself"
   turns the page after the recitation, or after about the time it takes to read the verse.
+  Behind the verse the Konark wheel (the wheel of time) turns slowly. Each chapter has its own
+  colours and a faint pattern that fits it (conches for chapter 1, flames for 4, lamps for 6,
+  pearls for 7, stars for 11, peepal leaves for 15 …), set in `src/constants/chapterThemes.js`;
+  the drawings are in `src/assets/patterns/` (`konark.svg`, `ch-*.svg`).
   Code: `src/components/ReadMode.jsx` and `ReadMode.css`, loaded only when opened.
 - **Read mode music** (`src/utils/devotionalMusic.js`): made in the browser with the Web Audio API,
   so there is nothing to download and no copyright: a tanpura (Pa–Sa–Sa–low Sa), a soft drone, a
