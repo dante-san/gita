@@ -31,7 +31,6 @@ import {
   MeshLambertMaterial,
   MeshStandardMaterial,
   Object3D,
-  OctahedronGeometry,
   OrthographicCamera,
   PCFSoftShadowMap,
   PlaneGeometry,
@@ -659,7 +658,157 @@ const readMood = () => {
   };
 };
 
-const TEMPLE_SCALE = 0.9;
+// --- The hill the temple stands on ----------------------------------------------------------------
+const HILL_H = 0.95; // height of its flat top
+const HILL_TOP = 1.5; // radius of the flat top (the temple's base fits on it)
+const HILL_FOOT = 2.75; // radius at the ground
+// its side, from the foot up to the top edge (radius, height)
+const HILL_SIDE = [
+  [HILL_FOOT, 0],
+  [2.5, 0.16],
+  [2.2, 0.44],
+  [1.92, 0.7],
+  [1.68, 0.88],
+  [HILL_TOP, HILL_H],
+];
+// height of the hill's side at a distance r from its middle
+const hillHeightAt = (r) => {
+  if (r <= HILL_TOP) return HILL_H;
+  for (let i = 1; i < HILL_SIDE.length; i++) {
+    const [r0, y0] = HILL_SIDE[i - 1];
+    const [r1, y1] = HILL_SIDE[i];
+    if (r <= r0 && r >= r1) return y0 + ((r0 - r) / (r0 - r1)) * (y1 - y0);
+  }
+  return 0;
+};
+
+function makeHill() {
+  const hill = new Group();
+  const points = [...HILL_SIDE, [0, HILL_H]].map(([r, y]) => new Vector2(r, y));
+  const geo = new LatheGeometry(points, 30);
+  // a little uneven, darker green low down and lighter at the top
+  const pos = geo.attributes.position;
+  const colors = [];
+  const low = new Color("#5e9640");
+  const high = new Color("#8cc063");
+  const c = new Color();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    if (y < HILL_H - 0.001 && y > 0.001) {
+      const a = Math.atan2(x, z);
+      const k = 1 + 0.05 * Math.sin(a * 5 + 1.3) + 0.03 * Math.sin(a * 11);
+      pos.setXYZ(i, x * k, y + 0.03 * Math.sin(a * 7), z * k);
+    }
+    c.copy(low).lerp(high, Math.min(1, y / HILL_H) * 0.9 + 0.05 * Math.sin(i));
+    colors.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute("color", new Float32BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  hill.add(shadowy(new Mesh(geo, mat("#ffffff", { vertexColors: true }))));
+
+  // grey rocks on the slopes, towards us
+  const rock = mat("#9a9488");
+  [
+    [-0.9, 2.15, 0.11],
+    [-0.35, 2.4, 0.07],
+    [0.95, 2.05, 0.09],
+    [1.35, 2.5, 0.06],
+    [-1.4, 1.85, 0.08],
+  ].forEach(([a, r, size], i) => {
+    const m = shadowy(new Mesh(new IcosahedronGeometry(size, 0), rock));
+    m.position.set(Math.sin(a) * r, hillHeightAt(r) + size * 0.3, Math.cos(a) * r);
+    m.rotation.set(i, i * 2, 0);
+    m.scale.y = 0.7;
+    hill.add(m);
+  });
+
+  // stone steps from the temple down to the meadow
+  const step = new BoxGeometry(0.34, 0.05, 0.13);
+  const stoneStep = mat("#d6c4a4");
+  const PATH = 0.55; // the way down, turned a little to the right
+  for (let i = 0; i < 7; i++) {
+    const r = HILL_TOP - 0.05 + (i / 6) * (HILL_FOOT - HILL_TOP + 0.05);
+    const m = shadowy(new Mesh(step, stoneStep));
+    m.position.set(Math.sin(PATH) * r, hillHeightAt(r) + 0.012, Math.cos(PATH) * r);
+    m.rotation.y = PATH;
+    hill.add(m);
+  }
+  return hill;
+}
+
+// A small flower facing up: five petals round a centre. The petals take each flower's own colour;
+// the centre stays warm yellow.
+function flowerGeometry() {
+  const pos = [];
+  const col = [];
+  const add = (x, y, z, c) => {
+    pos.push(x, y, z);
+    col.push(...c);
+  };
+  const petal = [1, 1, 1];
+  const centre = [1, 0.78, 0.25];
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const side = 0.42;
+    const tip = [Math.cos(a) * 0.05, 0.008, Math.sin(a) * 0.05];
+    const l = [Math.cos(a - side) * 0.024, 0.003, Math.sin(a - side) * 0.024];
+    const r = [Math.cos(a + side) * 0.024, 0.003, Math.sin(a + side) * 0.024];
+    add(0, 0, 0, petal);
+    add(...l, petal);
+    add(...tip, petal);
+    add(0, 0, 0, petal);
+    add(...tip, petal);
+    add(...r, petal);
+  }
+  for (let i = 0; i < 6; i++) {
+    const a0 = (i / 6) * Math.PI * 2;
+    const a1 = ((i + 1) / 6) * Math.PI * 2;
+    add(0, 0.012, 0, centre);
+    add(Math.cos(a1) * 0.014, 0.01, Math.sin(a1) * 0.014, centre);
+    add(Math.cos(a0) * 0.014, 0.01, Math.sin(a0) * 0.014, centre);
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new Float32BufferAttribute(pos, 3));
+  geo.setAttribute("color", new Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// A butterfly: a thin body along x and two wings that flap about it
+function makeButterfly(color) {
+  const fly = new Group();
+  const wingMat = new MeshLambertMaterial({ color, side: DoubleSide });
+  const body = new Mesh(new BoxGeometry(0.07, 0.014, 0.014), mat("#3b2a1a"));
+  fly.add(body);
+  const wings = [1, -1].map((side) => {
+    const shape = new BufferGeometry();
+    // a rounded-ish wing: a fan of triangles from the body out
+    const pts = [
+      [0.03, 0.012],
+      [0.05, 0.06],
+      [0.01, 0.085],
+      [-0.03, 0.07],
+      [-0.045, 0.035],
+      [-0.03, 0.01],
+    ];
+    const v = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      v.push(0, 0, 0, pts[i][0], 0, pts[i][1] * side, pts[i + 1][0], 0, pts[i + 1][1] * side);
+    }
+    shape.setAttribute("position", new Float32BufferAttribute(v, 3));
+    shape.computeVertexNormals();
+    const pivot = new Group();
+    pivot.add(new Mesh(shape, wingMat));
+    fly.add(pivot);
+    return pivot;
+  });
+  fly.scale.setScalar(2);
+  return { fly, wings };
+}
+
+const TEMPLE_SCALE = 0.6;
 const TEMPLE_RIGHT = 1.95; // right edge of the (turned) temple on screen, from the main tower, before scaling
 const TEMPLE_Z = -0.55;
 const SUN_Z = -17.5; // behind every cloud, so clouds pass in front of the sun
@@ -751,6 +900,11 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
   const { temple, waveFlag } = makeTemple();
   temple.scale.setScalar(TEMPLE_SCALE);
   scene.add(temple);
+  const hill = makeHill();
+  scene.add(hill);
+  // the middle of the temple's base, from the temple's own position (it is turned 45°)
+  const BASE_X = 0.657 * TEMPLE_SCALE;
+  const BASE_Z = 0.587 * TEMPLE_SCALE;
 
   const trees = [];
   const tulsis = [];
@@ -827,10 +981,57 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
   let wind = 0.5;
   let flagTime = 0;
 
-  // Flowers scattered in the grass (one shape drawn many times)
-  const FLOWERS = 90;
-  const flowers = new InstancedMesh(new OctahedronGeometry(0.035, 0), mat("#ffffff"), FLOWERS);
+  // A meadow of flowers in the grass and up the hill (one shape drawn many times); they nod in the wind
+  const FLOWERS = 170;
+  const flowers = new InstancedMesh(flowerGeometry(), new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }), FLOWERS);
+  const blooms = [];
+  const bloomColors = ["#fb923c", "#f472b6", "#ffffff", "#fde047", "#c084fc", "#f43f5e", "#fbbf24"];
+  for (let i = 0; i < FLOWERS; i++) {
+    flowers.setColorAt(i, new Color(bloomColors[i % bloomColors.length]));
+    blooms.push({ x: 0, y: 0, z: 0, size: 1.25 + ((i * 7) % 10) / 12, phase: i * 2.1, turn: i * 1.7 });
+  }
+  flowers.instanceColor.needsUpdate = true;
   scene.add(flowers);
+  const bloomDummy = new Object3D();
+  const nod = (t) => {
+    for (let i = 0; i < flowers.count; i++) {
+      const b = blooms[i];
+      bloomDummy.position.set(b.x, b.y, b.z);
+      // tipped a little towards us so the faces show, and swaying with the wind
+      bloomDummy.rotation.set(0.45 + Math.sin(t * 1.9 + b.phase) * 0.08 * wind, b.turn, -wind * 0.25 + Math.sin(t * 2.3 + b.phase) * 0.1 * wind);
+      bloomDummy.scale.setScalar(b.size);
+      bloomDummy.updateMatrix();
+      flowers.setMatrixAt(i, bloomDummy.matrix);
+    }
+    flowers.instanceMatrix.needsUpdate = true;
+  };
+
+  // Butterflies wandering over the meadow
+  const butterflies = ["#f59e0b", "#f472b6", "#60a5fa", "#fde047", "#fb923c", "#a78bfa"].map((color, i) => {
+    const b = makeButterfly(color);
+    scene.add(b.fly);
+    return { ...b, home: 0, z0: 0.35 + ((i * 3) % 5) * 0.28, y0: 0.18 + (i % 3) * 0.09, speed: 0.8 + (i % 4) * 0.15, phase: i * 1.9, last: null };
+  });
+  const flutter = (t) => {
+    butterflies.forEach((b) => {
+      if (!b.fly.visible) return;
+      const s = b.speed;
+      const p = b.phase;
+      const x = b.home + 0.9 * Math.sin(t * 0.21 * s + p) + 0.35 * Math.sin(t * 0.67 * s + p * 2);
+      const z = b.z0 + 0.32 * Math.sin(t * 0.33 * s + p * 3);
+      const y = b.y0 + 0.1 * Math.sin(t * 0.9 * s + p) + 0.025 * Math.sin(t * 11 + p);
+      if (b.last) {
+        const dx = x - b.last.x;
+        const dz = z - b.last.z;
+        if (Math.abs(dx) + Math.abs(dz) > 1e-5) b.fly.rotation.y = Math.atan2(-dz, dx);
+      }
+      b.last = { x, z };
+      b.fly.position.set(x, y, z);
+      const flap = 0.25 + 1.0 * Math.abs(Math.sin(t * 12 * s + p));
+      b.wings[0].rotation.x = -flap;
+      b.wings[1].rotation.x = flap;
+    });
+  };
 
   let width = 1;
   let height = 1;
@@ -850,9 +1051,13 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
     const xAt = (f) => -viewW / 2 + f * viewW;
 
     templeX = xAt(templeFrac);
-    temple.position.set(templeX, 0, TEMPLE_Z);
+    temple.position.set(templeX, HILL_H, TEMPLE_Z);
     temple.rotation.y = -Math.PI / 4; // seen from its front-left corner, halls coming towards us
-    const templeEnd = templeX + TEMPLE_RIGHT * TEMPLE_SCALE;
+    // the hill sits under the middle of the temple's base
+    const hillX = templeX + BASE_X;
+    const hillZ = TEMPLE_Z + BASE_Z;
+    hill.position.set(hillX, 0, hillZ);
+    const templeEnd = hillX + HILL_FOOT; // everything else starts past the foot of the hill
 
     // trees: a row behind, with gaps, plus a few in front, starting past the temple and the title
     // fewer trees on narrow screens so the strip doesn't look crowded
@@ -866,7 +1071,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
       tree.rotation.y = slot;
     });
     tulsis.forEach((t, i) => {
-      t.position.set(templeEnd + 0.25 + i * 0.3, 0, 0.95);
+      t.position.set(templeEnd + 0.1 + i * 0.3, 0, 0.95);
       t.rotation.y = Math.PI / 4;
     });
 
@@ -902,17 +1107,31 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
     tufts.forEach((g) => (g.x = xAt(g.f)));
     sway(0);
 
-    const dummy = new Object3D();
-    const colors = ["#f9a8d4", "#fde047", "#ffffff", "#fb923c"];
-    for (let i = 0; i < FLOWERS; i++) {
-      const f = (i * 0.6180339) % 1;
-      dummy.position.set(xAt(f), 0.03, 1.4 - ((i * 7) % 11) / 4);
-      dummy.updateMatrix();
-      flowers.setMatrixAt(i, dummy.matrix);
-      flowers.setColorAt(i, new Color(colors[i % colors.length]));
-    }
-    flowers.instanceMatrix.needsUpdate = true;
-    if (flowers.instanceColor) flowers.instanceColor.needsUpdate = true;
+    // flowers: most across the meadow in front, some up the front of the hill
+    flowers.count = Math.min(FLOWERS, Math.max(30, Math.round(aspect * (lite ? 8 : 18))));
+    blooms.forEach((b, i) => {
+      if (i % 4 === 3) {
+        const a = -1.3 + ((i * 0.618) % 1) * 2.6;
+        const r = 1.7 + ((i * 0.37) % 1) * 0.95;
+        b.x = hillX + Math.sin(a) * r;
+        b.z = hillZ + Math.cos(a) * r;
+        b.y = hillHeightAt(r) + 0.02;
+      } else {
+        b.x = xAt((i * 0.6180339 + 0.13) % 1);
+        b.z = 0.2 + ((i * 7) % 18) / 10.5;
+        b.y = 0.03;
+      }
+    });
+    nod(0);
+
+    // butterflies: spread over the meadow, fewer on small screens and in lite mode
+    const flying = Math.min(lite ? 3 : 6, Math.max(2, Math.round(aspect * 0.6)));
+    butterflies.forEach((b, i) => {
+      b.fly.visible = i < flying;
+      b.home = xAt(0.12 + ((i + 0.5) / flying) * 0.86);
+      b.last = null;
+    });
+    flutter(0);
 
     // shadow box covers the whole strip
     const cam = sunLight.shadow.camera;
@@ -1084,6 +1303,8 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
         crown.rotation.x = Math.sin(t * 1.7 + slot * 2) * 0.012 * wind;
       });
       sway(t);
+      nod(t);
+      flutter(t);
       moveCows(dt, t);
       birds.forEach((b) => {
         const p = ((t * b.speed + b.offset) % 1.2) - 0.1;

@@ -200,8 +200,10 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <span className="hidden gap-2 sm:flex">
+          <span className="hidden sm:block">
             <FindButton t={t} onOpen={() => setFinding(true)} />
+          </span>
+          <span className="hidden sm:block">
             <ReadButton t={t} onOpen={openRead} />
           </span>
           <TextSize t={t} textSize={textSize} />

@@ -70,6 +70,16 @@ Live site: https://dante-san.github.io/gita/
     the Telugu text by `scripts/search-index.mjs`.
 - **Verse of the day**: same verse for everyone on a given day, linked under the picture in the
   search sheet. A red dot on the magnifier means today's verse is not seen yet.
+- **Read mode** (button with a book in full-screen corners): the whole screen, one verse at a time
+  (shloka, then meaning) over a slowly moving background in the verse's colours. Swipe, arrow keys,
+  space or the screen's sides move between verses; Esc closes and the page follows to the last
+  verse read. "Listen" plays the recitation (the music goes quiet meanwhile); "Move on by itself"
+  turns the page after the recitation, or after about the time it takes to read the verse.
+  Code: `src/components/ReadMode.jsx` and `ReadMode.css`, loaded only when opened.
+- **Read mode music** (`src/utils/devotionalMusic.js`): made in the browser with the Web Audio API,
+  so there is nothing to download and no copyright: a tanpura (Pa–Sa–Sa–low Sa), a soft drone, a
+  bansuri-like flute playing slow phrases in raga Bhupali that never repeat exactly, and a temple
+  bell now and then. Volume is remembered; the music button turns it off.
 - **Saved verses**: the bookmark button on a verse keeps it on this device (no sign-in); the list is
   in the search sheet.
 - **Offline**: `public/sw.js` keeps pages and verses you open. "Keep the whole Gita on this phone"

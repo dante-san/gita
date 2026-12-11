@@ -8,6 +8,7 @@ import { loadSanskrit, SHLOKA_FONT } from "../utils/sanskrit";
 import { createMusic, savedVolume, unlockAudio } from "../utils/devotionalMusic";
 import { useVerseAudio } from "../utils/useVerseAudio";
 import { ChevronLeft, ChevronRight, Close, Music, Pause, Play, Repeat, Spinner } from "./Icons";
+import "./ReadMode.css";
 
 const MUSIC_KEY = "gita-read-music";
 const musicWanted = () => {

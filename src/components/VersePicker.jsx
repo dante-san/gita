@@ -18,7 +18,7 @@ const Arrow = () => (
 const VersePicker = ({ lang, chapter, verse, onPick, className = "" }) => {
   const t = LANGS[lang];
   return (
-    <div className={`grid grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-2 ${className}`}>
+    <div className={`grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] gap-2 ${className}`}>
       <label className="relative min-w-0">
         <span className="sr-only">{t.chapter}</span>
         <select value={chapter} onChange={(e) => onPick(Number(e.target.value), 1)} className={selectClass}>
