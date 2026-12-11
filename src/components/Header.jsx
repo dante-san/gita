@@ -2,10 +2,12 @@ import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 
 import { LANGS } from "../constants/i18n";
 import VersePicker from "./VersePicker";
 import TempleScene from "./TempleScene";
-import { Search } from "./Icons";
+import { Search, ReadModeIcon } from "./Icons";
+import { unlockAudio } from "../utils/audioContext";
 import { useTodaySeen } from "../utils/library";
 
 const FindSheet = lazy(() => import("./FindSheet"));
+const ReadMode = lazy(() => import("./ReadMode"));
 
 // If the 3D code can't be loaded (bad connection), fall back to the drawn temple
 const LoadFailed = ({ onFail }) => {
@@ -137,6 +139,18 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
   const templeRef = useRef(null);
   const [finding, setFinding] = useState(false);
   const closeFind = useCallback(() => setFinding(false), []);
+  const [reading, setReading] = useState(false);
+  const openRead = () => {
+    unlockAudio(); // inside the tap, so phones allow the music
+    setReading(true);
+  };
+  const closeRead = useCallback(
+    (at) => {
+      setReading(false);
+      if (at && (at.chapter !== chapter || at.verse !== verse)) onPick(at.chapter, at.verse);
+    },
+    [chapter, verse, onPick],
+  );
   return (
     <header className={`sky relative shrink-0 overflow-hidden lg:min-h-[8.5rem] short:min-h-0 ${flat ? "" : "is-3d"}`}>
       {/* stars, only seen in the cosmic mood */}
@@ -179,14 +193,16 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
         {/* On phones the search button sits at the end of the chapter and verse row */}
         <div className="order-last flex w-full items-center gap-2 lg:order-none lg:w-[28rem] short:order-none short:w-auto short:flex-[2]">
           <VersePicker lang={lang} chapter={chapter} verse={verse} onPick={onPick} className="min-w-0 flex-1" />
-          <span className="sm:hidden">
+          <span className="flex gap-2 sm:hidden">
             <FindButton t={t} onOpen={() => setFinding(true)} />
+            <ReadButton t={t} onOpen={openRead} />
           </span>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <span className="hidden sm:block">
+          <span className="hidden gap-2 sm:flex">
             <FindButton t={t} onOpen={() => setFinding(true)} />
+            <ReadButton t={t} onOpen={openRead} />
           </span>
           <TextSize t={t} textSize={textSize} />
           <LanguageSwitch lang={lang} onChange={onLangChange} />
@@ -197,9 +213,26 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
           <FindSheet lang={lang} chapter={chapter} verse={verse} onClose={closeFind} onGo={onPick} />
         </Suspense>
       )}
+      {reading && (
+        <Suspense fallback={null}>
+          <ReadMode lang={lang} chapter={chapter} verse={verse} onClose={closeRead} />
+        </Suspense>
+      )}
     </header>
   );
 };
+
+// Read mode: the whole screen, verse by verse, with soft music
+const ReadButton = ({ t, onOpen }) => (
+  <button
+    onClick={onOpen}
+    aria-label={t.readMode}
+    title={t.readMode}
+    className={`${pill} grid size-10 place-items-center border border-amber-700/30 bg-white/80 px-0 text-rose-900 shadow-sm hover:bg-amber-100`}
+  >
+    <ReadModeIcon className="size-5" />
+  </button>
+);
 
 // Search, saved verses and the verse of the day. A small dot shows until today's verse is opened.
 const FindButton = ({ t, onOpen }) => {

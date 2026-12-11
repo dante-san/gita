@@ -66,14 +66,26 @@ const Vrindavan = ({ templeRef, onFail }) => {
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-mood"] });
     world.setMood();
 
-    // No drawing while the header is off screen
-    const io = new IntersectionObserver(([e]) => world.setVisible(e.isIntersecting));
+    // No drawing while the header is off screen, or covered by read mode
+    let onScreen = true;
+    let covered = false;
+    const show = () => world.setVisible(onScreen && !covered);
+    const io = new IntersectionObserver(([e]) => {
+      onScreen = e.isIntersecting;
+      show();
+    });
     io.observe(canvas);
+    const onReadMode = (e) => {
+      covered = Boolean(e.detail);
+      show();
+    };
+    window.addEventListener("gita:readmode", onReadMode);
 
     return () => {
       ro.disconnect();
       mo.disconnect();
       io.disconnect();
+      window.removeEventListener("gita:readmode", onReadMode);
       clearInterval(fade);
       window.removeEventListener("pointermove", onMove);
       world.dispose();

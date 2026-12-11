@@ -458,3 +458,223 @@ html:lang(en) body {
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------------------------------------
+   Read mode: the whole screen, a deep sky in the verse's colours with slow drifting light, a
+   turning mandala and rising specks; the verse fades in and out.
+   --------------------------------------------------------------------------------------------- */
+.read-mode {
+  background: #0b0614;
+  transition:
+    --sky-1 2.4s ease,
+    --sky-2 2.4s ease,
+    --sky-3 2.4s ease,
+    --glow 2.4s ease,
+    --sun-mid 2.4s ease,
+    --accent 2.4s ease;
+}
+.read-mode[data-ui="off"] {
+  cursor: none;
+}
+.read-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(110% 70% at 50% 115%, color-mix(in oklab, var(--accent) 45%, transparent) 0%, transparent 65%),
+    linear-gradient(180deg, color-mix(in oklab, var(--sky-1) 28%, #07040f) 0%, #0d0718 50%, color-mix(in oklab, var(--accent) 22%, #07040f) 100%);
+}
+.read-glow {
+  position: absolute;
+  border-radius: 50%;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+.read-glow-1 {
+  width: 70vmax;
+  height: 70vmax;
+  left: -25vmax;
+  top: -30vmax;
+  background: radial-gradient(circle, color-mix(in oklab, var(--accent) 55%, transparent), transparent 62%);
+  animation: read-drift-1 52s ease-in-out infinite alternate;
+}
+.read-glow-2 {
+  width: 62vmax;
+  height: 62vmax;
+  right: -26vmax;
+  top: 5vmax;
+  background: radial-gradient(circle, color-mix(in oklab, var(--sky-2) 45%, transparent), transparent 62%);
+  animation: read-drift-2 68s ease-in-out infinite alternate;
+}
+.read-glow-3 {
+  width: 58vmax;
+  height: 58vmax;
+  left: 18vmax;
+  bottom: -32vmax;
+  background: radial-gradient(circle, color-mix(in oklab, var(--glow) 50%, transparent), transparent 62%);
+  animation: read-drift-3 44s ease-in-out infinite alternate;
+}
+@keyframes read-drift-1 {
+  to {
+    transform: translate(20vmax, 14vmax) scale(1.18);
+  }
+}
+@keyframes read-drift-2 {
+  to {
+    transform: translate(-16vmax, 18vmax) scale(0.9);
+  }
+}
+@keyframes read-drift-3 {
+  to {
+    transform: translate(-14vmax, -12vmax) scale(1.12);
+  }
+}
+.read-mandala {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 130vmin;
+  height: 130vmin;
+  margin: -65vmin 0 0 -65vmin;
+  background: radial-gradient(circle, color-mix(in oklab, var(--sun-mid) 80%, white), var(--accent));
+  opacity: 0.09;
+  -webkit-mask: url("./assets/patterns/mandala.svg") center / contain no-repeat;
+  mask: url("./assets/patterns/mandala.svg") center / contain no-repeat;
+  animation: read-spin 260s linear infinite;
+}
+@keyframes read-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.read-specks span {
+  position: absolute;
+  bottom: -12px;
+  border-radius: 50%;
+  background: #ffe7a8;
+  box-shadow: 0 0 10px 3px rgba(255, 214, 140, 0.55);
+  opacity: 0;
+  animation: read-rise linear infinite;
+}
+@keyframes read-rise {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate(5vw, -106vh);
+    opacity: 0;
+  }
+}
+.read-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 95% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+.read-kicker {
+  color: color-mix(in oklab, var(--sun-mid) 65%, white);
+}
+.read-shloka {
+  color: #ffe9b8;
+  line-height: 1.8;
+  text-shadow:
+    0 0 26px color-mix(in oklab, var(--accent) 55%, transparent),
+    0 2px 10px rgba(0, 0, 0, 0.45);
+}
+.read-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  color: #ffd98a;
+}
+.read-ornament span {
+  height: 1px;
+  width: min(26vw, 170px);
+  background: linear-gradient(90deg, transparent, #ffd98a);
+}
+.read-ornament span:last-child {
+  transform: scaleX(-1);
+}
+.read-in {
+  animation: read-in 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.read-out {
+  animation: read-out 0.45s ease-in both;
+}
+@keyframes read-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes read-out {
+  to {
+    opacity: 0;
+    transform: translateY(-12px);
+    filter: blur(4px);
+  }
+}
+.read-slide {
+  scrollbar-width: none;
+}
+.read-slide[data-scrolls] {
+  -webkit-mask-image: linear-gradient(transparent, #000 1.5rem, #000 calc(100% - 3rem), transparent);
+  mask-image: linear-gradient(transparent, #000 1.5rem, #000 calc(100% - 3rem), transparent);
+  padding: 1.5rem 0 3rem;
+}
+.read-side {
+  position: absolute;
+  top: 4.5rem;
+  bottom: 5.5rem;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  width: 16%;
+  max-width: 8rem;
+  color: rgba(255, 255, 255, 0.7);
+  cursor: pointer;
+}
+.read-side:disabled {
+  cursor: default;
+  opacity: 0;
+}
+.read-ui,
+.read-side svg {
+  transition: opacity 0.6s ease;
+}
+.read-mode[data-ui="off"] .read-ui {
+  opacity: 0;
+  pointer-events: none;
+}
+.read-mode[data-ui="off"] .read-side svg {
+  opacity: 0;
+}
+.read-volume {
+  accent-color: #ffd98a;
+}
+@media (prefers-reduced-motion: reduce) {
+  .read-glow,
+  .read-mandala {
+    animation: none;
+  }
+  .read-specks {
+    display: none;
+  }
+  .read-in,
+  .read-out {
+    animation-duration: 0.01s;
+  }
+}

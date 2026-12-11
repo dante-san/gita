@@ -161,3 +161,32 @@ export const Download = (p) => (
     <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
   </Svg>
 );
+
+// Read mode: a small open book inside the corners of a full screen
+export const ReadModeIcon = (p) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4" />
+    <path d="M12 9.2c-1-.9-2.4-1.2-4.4-1.2v7.4c2 0 3.4.3 4.4 1.2 1-.9 2.4-1.2 4.4-1.2V8c-2 0-3.4.3-4.4 1.2Z" />
+    <path d="M12 9.2v7.4" />
+  </svg>
+);
+
+// A musical note; crossed out when off
+export const Music = ({ off, ...p }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M9 18V5l11-2v13" />
+    <circle cx="6.5" cy="18" r="2.5" />
+    <circle cx="17.5" cy="16" r="2.5" />
+    {off && <path d="M3 3l18 18" />}
+  </svg>
+);
+
+// Two arrows going round (move on by itself)
+export const Repeat = (p) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+    <path d="M17 2l3 3-3 3" />
+    <path d="M4 11V9a4 4 0 0 1 4-4h12" />
+    <path d="M7 22l-3-3 3-3" />
+    <path d="M20 13v2a4 4 0 0 1-4 4H4" />
+  </svg>
+);
