@@ -1,7 +1,36 @@
-import React from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { LANGS } from "../constants/i18n";
 import VersePicker from "./VersePicker";
 import TempleScene from "./TempleScene";
+
+const Vrindavan = lazy(() => import("./Vrindavan"));
+
+// The 3D scene only where it will run smoothly: not when the device asks for less motion or
+// to save data, not on phones with little memory, and only where the browser can draw 3D.
+const canShow3D = () => {
+  if (typeof window === "undefined") return false;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
+  if (navigator.connection?.saveData) return false;
+  if (navigator.deviceMemory && navigator.deviceMemory < 4) return false;
+  try {
+    const c = document.createElement("canvas");
+    return Boolean(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+};
+
+// Start loading the 3D scene once the page has settled, so reading is never held up
+function useLater3D() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (!canShow3D()) return;
+    const start = () => setShow(true);
+    const id = window.requestIdleCallback ? requestIdleCallback(start, { timeout: 2500 }) : setTimeout(start, 1200);
+    return () => (window.cancelIdleCallback ? cancelIdleCallback(id) : clearTimeout(id));
+  }, []);
+  return show;
+}
 
 const pill =
   "min-h-10 rounded-full px-3 text-sm font-semibold cursor-pointer transition-colors duration-200 " +
@@ -89,19 +118,30 @@ const TextSizeButtons = ({ t, textSize }) => (
 
 const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
   const t = LANGS[lang];
+  const show3D = useLater3D();
+  const [ready3D, setReady3D] = useState(false);
+  const templeRef = useRef(null);
   return (
-    <header className="sky relative shrink-0 overflow-hidden">
+    <header className={`sky relative shrink-0 overflow-hidden lg:min-h-[8.5rem] short:min-h-0 ${ready3D ? "is-3d" : ""}`}>
       {/* stars, only seen in the cosmic mood */}
       <div aria-hidden="true" className="stars pointer-events-none absolute inset-0" />
-      {/* sun and its slowly turning rays, behind the temple */}
-      <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-[-3.5rem] size-64 lg:-top-28 lg:left-[-2rem] lg:size-80">
+      {/* sun and its slowly turning rays, behind the temple (the 3D scene brings its own sun) */}
+      <div aria-hidden="true" className="flat-sun pointer-events-none absolute -top-24 left-[-3.5rem] size-64 lg:-top-28 lg:left-[-2rem] lg:size-80">
         <div className="sun-rays absolute inset-0 rounded-full" />
         <div className="sun absolute inset-8 rounded-full" />
       </div>
 
-      <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 px-3 pt-2 pb-2.5 lg:flex-nowrap lg:px-6 lg:pt-2.5">
+      {show3D && (
+        <Suspense fallback={null}>
+          <Vrindavan templeRef={templeRef} onReady={() => setReady3D(true)} />
+        </Suspense>
+      )}
+
+      <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 px-3 pt-2 pb-2.5 lg:min-h-[8.5rem] lg:flex-nowrap lg:px-6 lg:pt-2.5 short:min-h-0">
         <div className="flex min-w-0 flex-1 basis-0 items-end gap-2 lg:flex-none lg:basis-auto lg:mr-auto">
-          <TempleScene className="-mb-2.5 h-16 w-14 shrink-0 overflow-visible lg:h-24 lg:w-20 short:h-11 short:w-10" />
+          <span ref={templeRef} className="flat-temple shrink-0">
+            <TempleScene className="-mb-2.5 block h-16 w-14 overflow-visible lg:h-24 lg:w-20 short:h-11 short:w-10" />
+          </span>
           <div className="min-w-0 pb-0.5">
             {/* Phones get the short name so it is never cut off */}
             <h1 className="font-title sky-ink text-lg font-bold leading-tight sm:truncate sm:text-xl lg:text-[1.75rem]">

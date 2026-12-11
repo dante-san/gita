@@ -23,8 +23,12 @@ Live site: https://dante-san.github.io/gita/
 - **For people who cannot hear the audio**: while the recitation plays, the line being recited lights
   up and a "reciting" sign with moving bars shows beside the button, so nothing is told by sound alone.
   The A− / A+ buttons make all reading text bigger (remembered for next time).
-- **Look**: an Odisha-style temple with a waving saffron flag sits in a sunrise header (plain SVG, no
-  3D library, so it stays light and smooth on phones). New verses slide in from the side you moved
+- **Look**: the header is a small 3D Vrindavan (three.js, `src/three/vrindavan.js`): an Odisha-style
+  temple with a cloth flag waving, kadamba trees, tulsi, flowers, grazing cows, birds, the Yamuna and
+  Govardhan hill. The sun follows the mouse (or a finger on the header) and the shadows follow it; it
+  takes the verse's mood colours and becomes a moon in the cosmic mood. It loads only after the page
+  is ready, separately from the main code, and only on devices that can run it smoothly; others
+  (and anyone who asks for less motion or to save data) see the light drawn temple instead. New verses slide in from the side you moved
   to. All motion stops if the device asks for reduced motion.
 - **AI answers** come straight from Google Gemini. Only a Gemini API key is needed. The AI only
   answers questions about the Gita and this verse (life questions are answered through the Gita's

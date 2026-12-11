@@ -168,6 +168,31 @@ body {
   }
 }
 
+/* 3D Vrindavan: fades in over the drawn temple and sun, which then fade out (space is kept) */
+.vrindavan {
+  animation: fade-in 0.9s ease both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.flat-sun,
+.flat-temple {
+  transition: opacity 0.9s ease;
+}
+.is-3d .flat-sun,
+.is-3d .flat-temple {
+  opacity: 0;
+}
+/* Keep the title readable over the trees */
+.is-3d h1,
+.is-3d h1 + p {
+  text-shadow:
+    0 0 6px color-mix(in srgb, var(--sky-2) 90%, transparent),
+    0 0 14px color-mix(in srgb, var(--sky-2) 80%, transparent);
+}
+
 /* A thin festive border of little saffron and red triangles, like a toran */
 .toran {
   height: 10px;
