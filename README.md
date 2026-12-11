@@ -33,7 +33,9 @@ Live site: https://dante-san.github.io/gita/
 - **Every verse has its own page**, e.g. `/gita/odia/2/47/`. `npm run build` writes all ~2,100 pages
   (`scripts/prerender.mjs`) with their own title, description and share details, so Google can find
   each verse and the text shows before the app has loaded. Old `#/odia/2/47` links still work.
-  To get listed on Google faster, add `https://dante-san.github.io/gita/sitemap.xml` in Google Search
+  `npm run cards` (after a build) draws each verse's share picture into `dist/og/` with a real
+  browser, so links shared on WhatsApp show the verse in its mood colours. GitHub does this on every
+  publish. To get listed on Google faster, add `https://dante-san.github.io/gita/sitemap.xml` in Google Search
   Console.
 - **Each verse has a mood** (sorrow, battle, knowledge, peace, devotion, glory, cosmic, letting go)
   and the sky, sun or stars and accents take on its colours. Moods are in `src/constants/moodTags.js`

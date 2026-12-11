@@ -51,6 +51,11 @@ jobs:
           # Old direct Gemini key; only used until the AI moves to Firebase
           VITE_GEMINI_API_KEY: ${{ secrets.VITE_GEMINI_API_KEY }}
 
+      - name: Make the share pictures for every verse
+        run: |
+          npx playwright install --with-deps chromium
+          npm run cards
+
       - name: Check the site is still small enough for cheap phones
         run: npm run size
 
