@@ -5,7 +5,7 @@ translation, commentary and recitation audio. English shows the meaning in place
 the same Sanskrit recitation plays in every language. You can also ask a question about the verse and get a short answer
 in the same language.
 
-Live site: https://dante-san.github.io/gita/
+Live site: https://bhagabata-gita.vercel.app/gita/
 
 ## How it works
 
@@ -51,7 +51,7 @@ Live site: https://dante-san.github.io/gita/
   each verse and the text shows before the app has loaded. Old `#/odia/2/47` links still work.
   `npm run cards` (after a build) draws each verse's share picture into `dist/og/` with a real
   browser, so links shared on WhatsApp show the verse in its mood colours. GitHub does this on every
-  publish. To get listed on Google faster, add `https://dante-san.github.io/gita/sitemap.xml` in Google Search
+  publish. To get listed on Google faster, add `https://bhagabata-gita.vercel.app/gita/sitemap.xml` in Google Search
   Console.
 - **Each verse has a mood** (sorrow, battle, knowledge, peace, devotion, glory, cosmic, letting go)
   and the sky, sun or stars and accents take on its colours. Moods are in `src/constants/moodTags.js`
