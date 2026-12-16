@@ -61,7 +61,7 @@ export const TabBar = ({ lang, tab, onTab }) => {
       onKeyDown={onKeyDown}
       role="tablist"
       aria-label="Verse sections"
-      className="relative flex shrink-0 gap-1 rounded-2xl border lg:hidden border-amber-700/25 bg-amber-100/70 p-1 sm:rounded-full"
+      className="sticky top-0 z-20 flex shrink-0 gap-1 rounded-2xl border lg:hidden border-amber-700/25 bg-amber-100/95 p-1 shadow-md shadow-amber-900/10 backdrop-blur-sm sm:rounded-full"
     >
       {pill && (
         <span
@@ -124,7 +124,7 @@ const SectionTitle = ({ id, t }) => {
 };
 
 // Phones: the open tab's text. Big screens: every part, one under the other, in one scroll,
-// so nothing hides behind a tab. Only this box scrolls; the page never does.
+// so nothing hides behind a tab. Phones scroll the whole column; big screens scroll only this box.
 export const TabPanel = ({ lang, tab, entry, className = "" }) => {
   const t = LANGS[lang];
   const ids = tabIdsFor(lang).filter((id) => id !== "ai");
@@ -132,14 +132,25 @@ export const TabPanel = ({ lang, tab, entry, className = "" }) => {
   // Hidden on phones unless it is the open tab; always shown on big screens
   const part = (id) => (id === shown ? "" : "hidden lg:block");
   const words = ids.includes("synonyms") ? parseWords(entry.synonyms) : [];
+  const panelRef = useRef(null);
+
+  // Phones: after reading far down one part, a new tab opens at its own start, just under the tabs
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const tabs = panel?.parentElement?.querySelector('[role="tablist"]');
+    if (!tabs || !tabs.offsetParent) return; // big screens: no tab bar, nothing to do
+    const gap = panel.getBoundingClientRect().top - tabs.getBoundingClientRect().bottom - 8;
+    if (gap < 0) panel.parentElement.scrollTop += gap;
+  }, [shown]);
 
   return (
     <div
+      ref={panelRef}
       id="tab-panel"
       role="tabpanel"
       aria-labelledby={`tab-${shown}`}
       tabIndex={0}
-      className={`panel soft-scroll min-h-0 flex-1 overflow-y-auto rounded-2xl px-4 py-3 sm:px-6 sm:py-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 ${className}`}
+      className={`panel soft-scroll shrink-0 rounded-2xl px-4 py-3 sm:px-6 sm:py-4 lg:min-h-0 lg:flex-1 lg:shrink lg:overflow-y-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-700 ${className}`}
     >
       <div key={`${lang}-${entry.chapter}-${entry.verse_no[0]}-${shown}`} className="enter-up font-scripture mx-auto max-w-prose space-y-0 text-rose-950 lg:space-y-7">
         {ids.includes("translation") && (

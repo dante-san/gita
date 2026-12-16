@@ -90,6 +90,12 @@ const App = () => {
   const [column, setColumn] = useState(null);
   const page = usePageTurn({ column, onNext: next ? () => go(next) : null, onPrevious: prev ? () => go(prev) : null });
 
+  // Phones: a new verse starts at its top, not halfway down the last one's text
+  const shownVerse = entry ? `${lang}-${entry.chapter}-${entry.verse_no[0]}` : "";
+  useEffect(() => {
+    if (column) column.scrollTop = 0;
+  }, [column, shownVerse]);
+
   // When a verse's recitation ends and "keep playing" is on, go on to the next one and play it
   const onVerseEnded = () => {
     if (!keepPlaying || !next) return;
@@ -206,7 +212,12 @@ const App = () => {
           ) : (
             <div className="mx-auto flex h-full min-h-0 max-w-[96rem] flex-col gap-2 sm:gap-3 lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(22rem,2fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-5">
               {/* Reading column */}
-              <div ref={setColumn} className={`flex min-h-0 touch-pan-y flex-col gap-2 sm:gap-3 ${aiOpen ? "shrink-0 lg:shrink" : "flex-1"}`}>
+              {/* Phones: this whole column scrolls (verse card, then the tabs held at the top, then the
+                  full text), so the text gets the whole screen. Big screens: only the text box scrolls. */}
+              <div
+                ref={setColumn}
+                className={`flex min-h-0 touch-pan-y flex-col gap-2 max-lg:overflow-y-auto max-lg:overscroll-contain sm:gap-3 ${aiOpen ? "shrink-0 lg:shrink" : "flex-1"}`}
+              >
                 <VerseCard
                   key={`${entry.chapter}-${entry.verse_no[0]}`}
                   lang={lang}
