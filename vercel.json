@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "redirects": [{ "source": "/", "destination": "/gita/", "permanent": false }],
+  "rewrites": [{ "source": "/gita/:path*", "destination": "/:path*" }]
+}

@@ -30,3 +30,6 @@ dist-ssr
 # Built by scripts/search-index.mjs
 public/data/*/index.json
 public/data/sanskrit.json
+.vercel
+.env*
+!.env.example
