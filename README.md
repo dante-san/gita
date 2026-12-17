@@ -1,156 +1,357 @@
-# ଶ୍ରୀମଦ୍‍ ଭଗବଦ୍‍ ଗୀତା — Bhagavad Gita in Odia, Telugu and English
+<div align="center">
 
-Read any verse of the Bhagavad Gita in **Odia**, **Telugu** or **English**, with word meanings,
-translation, commentary and recitation audio. English shows the meaning in place of the verse text;
-the same Sanskrit recitation plays in every language. You can also ask a question about the verse and get a short answer
-in the same language.
+# ଶ୍ରୀମଦ୍‍ ଭଗବଦ୍‍ ଗୀତା · Bhagavad Gita
 
-Live site: https://bhagabata-gita.vercel.app/gita/
+**Read, hear and ask about every verse of the Bhagavad Gita in Odia, Telugu and English.**
 
-## How it works
+[**Open the site → bhagabata-gita.vercel.app/gita**](https://bhagabata-gita.vercel.app/gita/)
 
-- **One screen, no page scrolling.** The verse sits on top. On phones, translation, word meanings,
-  commentary and "Ask AI" are tabs below it. Change verse like turning a page: the card follows
-  your finger and springs back if you let go early. On computers the arrow buttons, ← → keys and a
-  two-finger sideways swipe on a trackpad turn the page the same way (`src/utils/usePageTurn.js`). On big
-  screens all the text sits in one scrolling box and the AI has its own column.
-- **Verses** are stored in the app itself (`public/data/<lang>/<chapter>.json`), so the site does not
-  call any outside API to show them. No CORS errors, nothing breaks if an outside API goes down.
-- **Audio**: the play button fills up from left to right as the verse is recited. Switching language
-  keeps it playing from the same spot. "Keep playing" (the button right of play) goes on to the next
-  verse by itself, so a whole chapter can be listened to. The share button (left of play) opens the
-  phone's share menu, or copies the verse and link on a computer.
-- **For people who cannot hear the audio**: while the recitation plays, the line being recited lights
-  up and a "reciting" sign with moving bars shows beside the button, so nothing is told by sound alone.
-  The A− / A+ buttons make all reading text bigger (remembered for next time).
-- **Look**: the header is a small 3D Vrindavan (three.js, `src/three/vrindavan.js`): Sri Mandir of Puri in the Odisha style
-  (curved ribbed tower, amalaka disc, Nila Chakra, the saffron flag, stepped pidha halls), simple blocky cows that walk
-  and graze, far mountains in mist and above the clouds, drifting clouds and leaves; seen from above at 30° like an
-  isometric game; a breeze with gusts moves grass, trees, leaves, flag and clouds together; the mouse moves
-  only the sun (and so the shadows) and slides the clouds, kadamba trees, tulsi, flowers, grazing cows, birds, the Yamuna and
-  Govardhan hill. The sun rests behind the temple and leans gently towards the mouse (or a finger on the header), so the shadows drift a little; it
-  takes the verse's mood colours and becomes a moon in the cosmic mood. The temple stands on a stone
-  ghat with broad steps down into the Yamuna, which winds across the meadow in S-bends. A boatman rows an
-  old wooden boat along it: where the boat is shows how far you are through the whole Gita (far right at
-  1.1, tied up at the ghat at 18.78), and he rows each time you move on. Devotees in saffron robes do
-  sankirtan in the meadow (drum, small cymbals, raised arms, "Hare Krishna" floating up), and one does
-  aarti at the ghat. The scene is full height at first and shrinks once you scroll the verse's text.
-  Under it is a toolbar: the chapter and verse picker, search, read mode, and an "Aa" menu for the
-  language and the text size. It loads only after the page
-  is ready, separately from the main code, and only on devices that can run it smoothly; others
-  (and anyone who asks for less motion or to save data) see the light drawn temple instead. New verses slide in from the side you moved
-  to. All motion stops if the device asks for reduced motion.
-- **AI answers** come straight from Google Gemini. Only a Gemini API key is needed. The AI only
-  answers questions about the Gita and this verse (life questions are answered through the Gita's
-  teaching). Anything else, and anything rude or obscene about God or anyone, gets a plain "this is not
+Free · No sign-in · No ads · Works offline · Can be added to the home screen like an app
+
+</div>
+
+![The site on a computer: a small 3D temple and river at the top, the verse in the middle, the AI helper on the right](docs/screenshots/desktop-odia.jpg)
+
+---
+
+## Contents
+
+- [Why this site](#why-this-site)
+- [A walk through the site](#a-walk-through-the-site)
+  - [Three languages, same verse](#1-three-languages-same-verse)
+  - [One verse at a time](#2-one-verse-at-a-time)
+  - [Listen, and see the line being recited](#3-listen-and-see-the-line-being-recited)
+  - [The 3D header](#4-the-3d-header)
+  - [Ask a question about the verse](#5-ask-a-question-about-the-verse)
+  - [Search, verse of the day and saved verses](#6-search-verse-of-the-day-and-saved-verses)
+  - [Share a verse as a picture](#7-share-a-verse-as-a-picture)
+  - [Read mode](#8-read-mode)
+  - [Language and text size](#9-language-and-text-size)
+- [Built for cheap phones and slow internet](#built-for-cheap-phones-and-slow-internet)
+- [How it is built](#how-it-is-built)
+- [Run it on your computer](#run-it-on-your-computer)
+- [Turn on the AI](#turn-on-the-ai)
+- [Publish the site](#publish-the-site)
+- [Update the verse data](#update-the-verse-data)
+- [Credits](#credits)
+
+---
+
+## Why this site
+
+Most Gita sites are in English or Hindi. Many people in Odisha and Andhra/Telangana read best in
+their own script, and many older readers want to **hear** the shloka, not only read it. This site
+puts all 700 verses in **Odia**, **Telugu** and **English** with:
+
+- the shloka in the reader's own script,
+- the meaning, word-by-word meanings and the commentary,
+- the Sanskrit recitation, with the line being recited lit up,
+- a small AI helper that explains the verse in simple words, in the same language.
+
+Everything is kept on one calm screen, so it feels like reading a book, not using a website.
+
+---
+
+## A walk through the site
+
+### 1. Three languages, same verse
+
+<table>
+<tr>
+<td align="center"><img src="docs/screenshots/phone-odia.jpg" width="250" alt="Verse 2.47 in Odia"><br><b>Odia</b></td>
+<td align="center"><img src="docs/screenshots/phone-telugu.jpg" width="250" alt="Verse 2.47 in Telugu"><br><b>Telugu</b></td>
+<td align="center"><img src="docs/screenshots/phone-english.jpg" width="250" alt="Verse 2.47 in English"><br><b>English</b></td>
+</tr>
+</table>
+
+**What it is:** The same verse (here Chapter 2, Verse 47) in each language. All buttons, labels and
+numbers switch too, so Odia shows Odia digits (୨.୪୭) and Telugu shows Telugu digits.
+
+**Why it is like this:**
+- Odia and Telugu show the **shloka in their own script**, because most readers there cannot read
+  Devanagari.
+- English shows the **meaning in place of the shloka**. English readers mostly want the meaning
+  first; the Sanskrit recitation still plays the same.
+- The first visit picks the language from the phone's language. After that the site remembers it.
+- A first-time visitor lands on **2.47**, the best-known verse, with a "Start from the first verse"
+  link right under it for anyone who wants to begin at 1.1.
+
+### 2. One verse at a time
+
+<table>
+<tr>
+<td align="center"><img src="docs/screenshots/phone-word-meanings.jpg" width="260" alt="Word meanings tab on a phone"><br><b>Word meanings</b></td>
+<td align="center"><img src="docs/screenshots/phone-commentary.jpg" width="260" alt="Commentary tab on a phone"><br><b>Commentary</b></td>
+</tr>
+</table>
+
+**What it is:** The verse card sits on top. Under it, tabs for **Meaning**, **Word meanings**,
+**Commentary** and **Ask AI**.
+
+**Why it is like this:**
+- On a phone, a long page of meaning + word meanings + commentary is hard to find your way in.
+  Tabs keep each part one tap away, and the tabs stay pinned at the top while you scroll.
+- **Change verse like turning a page:** swipe the card left or right. It follows your finger and
+  springs back if you let go early. On a computer the arrow buttons, the ← → keys and a two-finger
+  sideways swipe on a trackpad do the same.
+- On a big screen there is room for everything, so all the text sits in one column and the AI
+  gets its own column on the right (see the first picture).
+- **Every verse has its own address**, for example `/gita/odia/2/47/`. You can share it, bookmark it,
+  and the browser's back button works. With no verse in the address, the site opens the last verse
+  you read.
+
+### 3. Listen, and see the line being recited
+
+![The verse card while the recitation plays: the first line is lit up and a "reciting" sign with moving bars shows on the left](docs/screenshots/audio-playing.jpg)
+
+**What it is:** The big red **Listen** button plays the Sanskrit recitation of the verse. The button
+fills from left to right as it plays. The line being recited lights up.
+
+**Why it is like this:**
+- **For people who cannot hear the audio**, nothing is told by sound alone: the lit-up line and the
+  "reciting" sign with moving bars show what is playing.
+- **Keep playing** (the button to the right) goes on to the next verse by itself, so you can listen
+  to a whole chapter while doing other things.
+- Switching language keeps the audio playing from the same spot.
+- The **share** and **bookmark** buttons sit next to Listen so the three things people do most with
+  a verse are in one row.
+
+### 4. The 3D header
+
+![The 3D header: Sri Mandir of Puri on a stone ghat, a winding river, palms, cows, deer and peacocks](docs/screenshots/scene-header.jpg)
+
+<img src="docs/screenshots/scene-temple.jpg" alt="Close-up of the temple, the ghat steps and devotees doing sankirtan" width="100%">
+
+**What it is:** A small living Vrindavan drawn with three.js: **Sri Mandir of Puri** in the Odisha
+style (curved ribbed tower, Nila Chakra, saffron flag) on a stone ghat, the **Yamuna** winding
+across a meadow, cows grazing, deer, peacocks, egrets, lotus beds and floating diyas, and devotees
+doing sankirtan in the meadow. A breeze moves the grass, trees, flag and clouds together.
+
+**Why it is there:**
+- **It shows how far you are in the Gita.** A boatman rows a small boat along the river. At 1.1 the
+  boat is far to the right; at 18.78 it is tied up at the temple ghat. Each time you move to the
+  next verse, he rows a little.
+- **It shows the verse's mood.** Each verse has a mood (sorrow, battle, knowledge, peace, devotion,
+  glory, cosmic, letting go), and the sky, sun and accents take on its colours. In the cosmic
+  verses of Chapter 11 the sun becomes a moon:
+
+![The same scene at night for the cosmic mood of Chapter 11](docs/screenshots/scene-cosmic.jpg)
+
+- Moving the mouse (or a finger on the header) gently moves the sun, so the shadows drift.
+- The scene is full height at first and **shrinks once you start reading**, so it never takes space
+  from the text.
+- It loads **after** the page is ready, in its own file, and only on devices that can run it
+  smoothly. Others, and anyone who asks for less motion or to save data, see a light drawn temple
+  instead. All motion stops if the phone asks for reduced motion.
+
+### 5. Ask a question about the verse
+
+![The AI helper explaining verse 2.47 in simple words, next to the word meanings](docs/screenshots/ask-ai.jpg)
+
+**What it is:** Type a question, or tap one of the ready-made ones ("How can I follow this in daily
+life?", "Explain this in simple words", "What can I learn from this?"). The answer comes in the
+same language you are reading.
+
+**Why it is like this:**
+- The AI **only answers about the Gita and this verse**. Life questions are answered through the
+  Gita's teaching. Anything else, and anything rude about God or anyone, gets a plain "this is not
   about the Gita" message. Obvious bad words are turned away in the browser without calling the AI.
-  If someone writes that they want to hurt themselves, they get a caring message with the free
-  Tele-MANAS helpline (14416) instead.
-- **Every verse has its own page**, e.g. `/gita/odia/2/47/`. `npm run build` writes all ~2,100 pages
-  (`scripts/prerender.mjs`) with their own title, description and share details, so Google can find
-  each verse and the text shows before the app has loaded. Old `#/odia/2/47` links still work.
-  `npm run cards` (after a build) draws each verse's share picture into `dist/og/` with a real
-  browser, so links shared on WhatsApp show the verse in its mood colours. GitHub does this on every
-  publish. To get listed on Google faster, add `https://bhagabata-gita.vercel.app/gita/sitemap.xml` in Google Search
-  Console.
-- **Each verse has a mood** (sorrow, battle, knowledge, peace, devotion, glory, cosmic, letting go)
-  and the sky, sun or stars and accents take on its colours. Moods are in `src/constants/moodTags.js`
-  (made once with `node scripts/tag-moods.mjs`, free to edit); colours are in `src/constants/moods.js`.
-- The page address keeps your place, so links can be shared and the back button
-  works. With no verse in the address, the app opens the last verse you read; a first-time visitor
-  starts at 2.47, with a link to start from 1.1 instead. The first visit also picks the language from
-  the browser's language (Odia if it can't tell). Left and right arrow keys go to the previous and
-  next verse.
-- The AI chat stays when you move to another verse, with a small heading for each verse's questions.
-- **Search** (magnifier button): finds words in the meaning, word meanings and verse text of the
-  current language, or jumps straight to a number like `2.47` (Odia/Telugu digits work too). The
-  search file `public/data/<lang>/index.json` is made by `scripts/search-index.mjs` on every
-  `npm run dev` / `npm run build` and loaded only when search is opened.
-- **Share picture**: the share button on a verse, and "Share picture" in the search sheet, share a
-  colourful 1080×1350 picture of the verse being read (`src/utils/todayCard.js`, made by
-  `src/utils/versePicture.js`) with the verse's link as the caption. Computers that can't share
-  pictures save it and copy the link. Each verse always gets the same colours.
-  Two picture styles, switched by `SHARE_PICTURE` in `src/constants/site.js`:
-  - `"v1"` – **Meaning card**: the meaning alone, large.
-  - `"v2"` – **Shloka card** (the default): the shloka above the meaning. Odia and Telugu show it
-    in their own script; English shows it in Devanagari, from `public/data/sanskrit.json`, made from
-    the Telugu text by `scripts/search-index.mjs`.
-- **Verse of the day**: same verse for everyone on a given day, linked under the picture in the
-  search sheet. A red dot on the magnifier means today's verse is not seen yet.
-- **Read mode** (button with a book in full-screen corners): the whole screen, one verse at a time
-  (shloka, then meaning) over a slowly moving background in the chapter's colours. Swipe, arrow keys,
-  space or the screen's sides move between verses; Esc closes and the page follows to the last
-  verse read. "Listen" plays the recitation (the music goes quiet meanwhile); "Move on by itself"
-  turns the page after the recitation, or after about the time it takes to read the verse.
-  Behind the verse a faint mandala turns slowly and warm sparks rise. Each chapter has its own
-  colours that fit it, set in `src/constants/chapterThemes.js`.
-  Code: `src/components/ReadMode.jsx` and `ReadMode.css`, loaded only when opened.
-- **Read mode music** (`src/utils/devotionalMusic.js`): made in the browser with the Web Audio API,
-  so there is nothing to download and no copyright: a tanpura (Pa–Sa–Sa–low Sa), a soft drone, a
-  bansuri-like flute playing slow phrases in raga Bhupali that never repeat exactly, and a temple
-  bell now and then. Volume is remembered; the music button turns it off.
-- **Saved verses**: the bookmark button on a verse keeps it on this device (no sign-in); the list is
-  in the search sheet.
-- **Offline**: `public/sw.js` keeps pages and verses you open. "Keep the whole Gita on this phone"
-  downloads all 18 chapters of the current language. The site can be installed as an app
-  (`public/manifest.webmanifest`, icons in `public/icons/`).
-- **Older phones**: the 3D header runs a lighter version on phones and weak computers (30 frames a
-  second, sharper-but-cheaper pixels, fewer leaves and grass), stops when scrolled away or the tab
-  is hidden, and is skipped on very slow internet or Data Saver. A speed check 5 seconds after
-  start (using the middle frame time, so one busy moment doesn't count) steps down to the lighter
-  version, and then to the drawn temple, only if the device is clearly too slow twice in a row. Add `?scene=keep` to an address
-  to turn this off for testing.
+- If someone writes that they want to hurt themselves, they get a caring message with the free
+  **Tele-MANAS helpline (14416)** instead of an AI answer.
+- A small line under each answer says the AI can make mistakes, and to read the verse and
+  commentary too.
+- The chat stays when you move to another verse, with a small heading for each verse's questions.
 
-## Run locally
+### 6. Search, verse of the day and saved verses
+
+<table>
+<tr>
+<td align="center"><img src="docs/screenshots/phone-search-sheet.jpg" width="260" alt="Search sheet with this verse's picture, verse of the day and saved verses"><br><b>The search sheet</b></td>
+<td align="center"><img src="docs/screenshots/phone-search-results.jpg" width="260" alt="Search results for the word anger"><br><b>Searching "anger"</b></td>
+</tr>
+</table>
+
+**What it is:** The magnifier button opens one sheet with everything for finding verses:
+
+- **Search** finds words in the meaning, word meanings and verse text of the current language, or
+  jumps straight to a number like `2.47` (Odia and Telugu digits work too).
+- **Verse of the day** is the same verse for everyone on a given day. A red dot on the magnifier
+  means you have not seen today's verse yet.
+- **Saved verses**: the bookmark button on a verse keeps it here. It is kept on this device, so
+  there is no sign-in.
+- **Keep the whole Gita on this phone** downloads all 18 chapters of the current language so the
+  site works with no internet.
+
+**Why it is like this:** People often come looking for a verse about a feeling ("anger", "fear",
+"duty") rather than a number. Putting search, today's verse and saved verses in one place means one
+button to remember.
+
+### 7. Share a verse as a picture
+
+<img src="docs/screenshots/share-picture.jpg" width="360" alt="The share picture for verse 2.47 in Odia: the shloka above the meaning, in the verse's colours">
+
+**What it is:** The share button makes a colourful 1080 × 1350 picture of the verse being read,
+with the shloka above the meaning, and shares it with the verse's link. On a computer that cannot
+share pictures, it saves the picture and copies the link.
+
+**Why it is there:** Most verses are shared on WhatsApp. A picture in the reader's own script is
+read right there in the chat, and the link brings people back to the full verse. Each verse always
+gets the same colours. Links shared on WhatsApp also show their own preview picture of the verse.
+
+### 8. Read mode
+
+![Read mode: the shloka and its meaning on a dark, warm background with a faint turning mandala](docs/screenshots/read-mode.jpg)
+
+**What it is:** The button with a book in full-screen corners opens **read mode**: the whole
+screen, one verse at a time (shloka, then meaning), over a slowly moving background in the
+chapter's colours. A faint mandala turns slowly and warm sparks rise behind the verse.
+
+**Why it is there:** For quiet reading, like a daily path (paath), with nothing else on the screen.
+
+- Swipe, arrow keys, space, or tap the sides of the screen to move between verses. Esc closes it,
+  and the page follows to the last verse you read.
+- **Listen** plays the recitation. **Move on by itself** turns the page after the recitation, or
+  after about the time it takes to read the verse.
+- **Soft devotional music** plays in the background: a tanpura drone, a bansuri-like flute playing
+  slow phrases in raga Bhupali, and a temple bell now and then. It is made live in the browser, so
+  there is nothing to download and no copyright. It goes quiet while the recitation plays.
+
+### 9. Language and text size
+
+<img src="docs/screenshots/text-menu.jpg" width="300" alt="The Aa menu with the language buttons and A− / A+ text size buttons">
+
+**What it is:** The **Aa** button opens one small menu for the language and the text size.
+
+**Why it is like this:** Many readers are older and need bigger letters. **A− / A+** makes all the
+reading text bigger or smaller, and the site remembers it for next time. Putting language and size
+together keeps the toolbar to three quiet buttons.
+
+---
+
+## Built for cheap phones and slow internet
+
+- **Verses are kept inside the site** (`public/data/<lang>/<chapter>.json`), so showing a verse
+  needs no outside service. Nothing breaks if another site goes down.
+- **Every verse has its own ready-made page.** `npm run build` writes all ~2,100 pages
+  (700 verses × 3 languages) with their own title and description, so Google can find each verse
+  and the text shows before the app has even loaded.
+- **Offline:** the site keeps the pages and verses you open, and can keep the whole Gita on the
+  phone. It can be added to the home screen like an app.
+- **The 3D header goes easy on weak phones:** a lighter version on phones (30 frames a second,
+  fewer leaves and grass), stops when scrolled away or the tab is hidden, and is skipped on very
+  slow internet or Data Saver. A speed check after 5 seconds steps down to the lighter version, and
+  then to the drawn temple, only if the phone is clearly too slow twice in a row. Add `?scene=keep`
+  to an address to turn this off for testing.
+- **Size check:** `npm run size` fails the build if the first download grows too big.
+
+---
+
+## How it is built
+
+| Part | What is used |
+| --- | --- |
+| App | React 19, Vite 7, Tailwind CSS 4 |
+| 3D header | three.js (`src/three/vrindavan.js`) |
+| Fonts | Noto Sans Oriya, Noto Sans Telugu, Baloo, Literata, Crimson Pro, Tiro Devanagari Sanskrit (all bundled, no font CDN) |
+| AI | Google Gemini (`gemini-flash-lite-latest` by default) |
+| Share pictures | drawn in the browser (`src/utils/versePicture.js`); link previews drawn at build time with Playwright (`scripts/share-cards.mjs`) |
+| Read mode music | Web Audio API, made live (`src/utils/devotionalMusic.js`) |
+| Offline | service worker (`public/sw.js`) and web app manifest |
+| Hosting | Vercel (`vercel.json`), site served under `/gita/` |
+
+### Where things live
+
+```
+src/
+  components/     VerseCard, VerseTabs, VersePicker, FindSheet (search), AskAi, ReadMode, Header, Vrindavan
+  three/          vrindavan.js – the 3D header scene
+  constants/
+    i18n.js       every word on screen, in Odia, Telugu and English
+    moods.js      colours for each mood
+    moodTags.js   which mood each verse has (free to edit)
+    chapterThemes.js  colours for read mode, per chapter
+    site.js       site address and which share picture style to use
+  utils/          audio, page turning, search, sharing, offline, AI calls
+public/
+  data/<lang>/    the verses, one file per chapter, plus the search index
+  sw.js           offline support
+scripts/
+  fetch-data.mjs  downloads and cleans the verse data
+  prerender.mjs   writes a ready-made page for every verse
+  search-index.mjs builds the search files
+  share-cards.mjs draws the link preview picture for every verse
+  check-size.mjs  makes sure the first download stays small
+```
+
+### Share picture styles
+
+Two styles, switched by `SHARE_PICTURE` in `src/constants/site.js`:
+
+- `"v1"` – **Meaning card**: the meaning alone, large.
+- `"v2"` – **Shloka card** (the default, shown above): the shloka above the meaning. English shows
+  the shloka in Devanagari, from `public/data/sanskrit.json`.
+
+---
+
+## Run it on your computer
 
 ```bash
 npm install
 npm run dev          # http://localhost:5173/gita/
 ```
 
-## Turn on the AI (just the Gemini key)
+Other commands:
 
-1. Make a free key at https://aistudio.google.com/apikey (use a Google Cloud project **without billing**,
-   so it can never cost money; the worst case is the daily free limit running out).
-2. Put it in `.env.local` (for `npm run dev`) and `.env.production` (for `npm run deploy`):
+| Command | What it does |
+| --- | --- |
+| `npm run build` | builds the site and writes a page for every verse into `dist/` |
+| `npm run cards` | after a build, draws the link preview picture for every verse into `dist/og/` |
+| `npm run size` | checks the first download is still small |
+| `npm run lint` | checks the code |
+| `npm run data` | downloads the verse data again (see below) |
+
+---
+
+## Turn on the AI
+
+Only a Gemini API key is needed. Without one, the site still works and the AI panel just says
+"coming soon".
+
+1. Make a free key at https://aistudio.google.com/apikey. Use a Google Cloud project **without
+   billing**, so it can never cost money; the worst case is the daily free limit running out.
+2. Put it in `.env.local` (for `npm run dev`) and `.env.production` (for builds):
 
    ```
    VITE_GEMINI_API_KEY=your-key-here
    ```
 
-   Both files are gitignored, so the key never goes into the repo.
-
-3. **Lock the key to this site.** The key ends up inside the public page, so anyone could copy it. In
-   [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials), open the key:
-   - *Application restrictions* → **Websites** → add `https://dante-san.github.io/*` and
+   Both files are ignored by git, so the key never goes into the repo.
+3. **Lock the key to this site.** The key ends up inside the public page, so anyone could copy it.
+   In [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials), open
+   the key:
+   - *Application restrictions* → **Websites** → add `https://bhagabata-gita.vercel.app/*` and
      `http://localhost:5173/*`
    - *API restrictions* → **Restrict key** → only **Generative Language API**
 
-   Use a key made only for this site. Locking a shared key to this website would break it everywhere else.
+   Use a key made only for this site.
 
-Without a key the app still works; the AI panel just says "coming soon". To use another model, set
-`VITE_GEMINI_MODEL` (default `gemini-flash-lite-latest`, which follows Google's current free Flash-Lite model).
+To use another model, set `VITE_GEMINI_MODEL`.
 
-## Publish the site (GitHub Pages, automatic)
+---
 
-The site publishes itself with GitHub Actions (`.github/workflows/deploy.yml`):
+## Publish the site
 
-- every push to `main`,
-- once a day (so fixes made in the admin panel go live),
-- or by hand: GitHub → Actions → "Publish site" → Run workflow.
+The live site is on **Vercel**. `vercel.json` builds with `npm run build`, serves `dist/` under
+`/gita/`, and sends `/` to `/gita/`. If the address changes, update `SITE_ORIGIN` in
+`src/constants/site.js` and `base` in `vite.config.js`.
 
-It checks the code, builds every page, makes sure the first download is still small
-(`npm run size`), and publishes. Nothing is published from your own computer any more.
+There is also a GitHub Actions workflow (`.github/workflows/deploy.yml`) that builds, draws the
+share pictures, checks the size and publishes to GitHub Pages on every push to `main`.
 
-One-time setup on GitHub:
+To get listed on Google faster, add `https://bhagabata-gita.vercel.app/gita/sitemap.xml` in Google
+Search Console.
 
-1. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
-2. Settings → Secrets and variables → Actions → **Variables**: add the `VITE_FIREBASE_*` values
-   (see "Turn on Firebase" below). They are public by design, so variables are fine.
-3. Until the AI moves to Firebase: **Secrets** → `VITE_GEMINI_API_KEY`.
-
-`vite.config.js` sets `base: "/gita/"` to match the repo name. Change it (and `src/constants/site.js`)
-if the repo is renamed.
+---
 
 ## Update the verse data
 
@@ -159,16 +360,28 @@ npm run data
 ```
 
 Downloads the data again from [naveennamani/gita-api-vercel](https://github.com/naveennamani/gita-api-vercel)
-(MIT) for Odia and Telugu, and from [gita/gita](https://github.com/gita/gita) (public domain) for English.
-It checks all verses are there, fixes the audio links, repairs known damage in the English commentary
-(missing "qu" letters, "?" where commas belong), and saves it as plain UTF-8. Run one language with
-`npm run data -- english` (English needs the Odia files, which give it the audio links).
+(MIT) for Odia and Telugu, and from [gita/gita](https://github.com/gita/gita) (public domain) for
+English. It checks all verses are there, fixes the audio links, repairs known damage in the English
+commentary, and saves it as plain UTF-8. Run one language with `npm run data -- english` (English
+needs the Odia files, which give it the audio links).
+
+Verse moods are in `src/constants/moodTags.js` (made once with `node scripts/tag-moods.mjs`, free to
+edit).
+
+---
 
 ## Credits
 
-Text, translation, commentary and audio are by Swami Mukundananda, from
-[holy-bhagavad-gita.org](https://www.holy-bhagavad-gita.org). Their copyright stays with them. This is a
-free, non-commercial reading site. English translation and commentary are by Swami Sivananda, from
-the public-domain [gita/gita](https://github.com/gita/gita) data set. The data was collected by
-[naveennamani/gita-api-vercel](https://github.com/naveennamani/gita-api-vercel). See
-`public/data/LICENSE-data.txt`.
+- Odia and Telugu text, translation, commentary and audio are by **Swami Mukundananda**, from
+  [holy-bhagavad-gita.org](https://www.holy-bhagavad-gita.org). Their copyright stays with them.
+- English translation and commentary are by **Swami Sivananda**, from the public-domain
+  [gita/gita](https://github.com/gita/gita) data set.
+- The data was collected by [naveennamani/gita-api-vercel](https://github.com/naveennamani/gita-api-vercel).
+
+This is a free, non-commercial reading site. See `public/data/LICENSE-data.txt`.
+
+<div align="center">
+
+ॐ ଶାନ୍ତିଃ ଶାନ୍ତିଃ ଶାନ୍ତିଃ
+
+</div>
