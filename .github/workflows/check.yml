@@ -1,0 +1,37 @@
+# Checks the site: the code, the build, and that the first download is still small enough for cheap
+# phones. It publishes nothing: Vercel does that on every push to main (see vercel.json).
+name: Check site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run lint
+
+      - name: Build
+        run: npm run build
+        env:
+          # Not a real key. Without any key the Ask AI code is left out of the build, and the size
+          # check below would measure less than the live site has.
+          VITE_GEMINI_API_KEY: placeholder
+
+      - name: Check the site is still small enough for cheap phones
+        run: npm run size

@@ -347,8 +347,8 @@ and sends `/` to `/gita/`. The Ask AI key is in the Vercel project's settings, a
 `VITE_GEMINI_API_KEY`. If the address changes, update `SITE_ORIGIN` in
 `src/constants/site.js` and `base` in `vite.config.js`.
 
-There is also a GitHub Actions workflow (`.github/workflows/deploy.yml`) that builds, draws the
-share pictures, checks the size and publishes to GitHub Pages on every push to `main`.
+A GitHub Actions workflow (`.github/workflows/check.yml`) checks the code, the build and the download
+size on every pull request and every push to `main`. It publishes nothing.
 
 To get listed on Google faster, add `https://bhagabata-gita.vercel.app/gita/sitemap.xml` in Google
 Search Console.

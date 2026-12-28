@@ -4,7 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 
 // https://vite.dev/config/
 export default defineConfig({
-  // GitHub Pages serves the site from https://<user>.github.io/gita/
+  // The site is served under /gita/ (see the rewrite in vercel.json)
   base: "/gita/",
   plugins: [react(), tailwindcss()],
 });
