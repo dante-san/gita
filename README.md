@@ -341,8 +341,10 @@ To use another model, set `VITE_GEMINI_MODEL`.
 
 ## Publish the site
 
-The live site is on **Vercel**. `vercel.json` builds with `npm run build`, serves `dist/` under
-`/gita/`, and sends `/` to `/gita/`. If the address changes, update `SITE_ORIGIN` in
+The live site is on **Vercel**, which publishes every push to `main`. `vercel.json` builds with
+`scripts/vercel-build.sh` (the site, then the link preview pictures), serves `dist/` under `/gita/`,
+and sends `/` to `/gita/`. The Ask AI key is in the Vercel project's settings, as
+`VITE_GEMINI_API_KEY`. If the address changes, update `SITE_ORIGIN` in
 `src/constants/site.js` and `base` in `vite.config.js`.
 
 There is also a GitHub Actions workflow (`.github/workflows/deploy.yml`) that builds, draws the
