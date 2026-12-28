@@ -171,9 +171,9 @@ const TextSizeButtons = ({ t, textSize }) => (
 );
 
 // Two rows: the scene with the title written on its sky, and below it a toolbar with the chapter and
-// verse picker and the buttons, so no button sits on the scene. small: the reader has scrolled the
-// verse's text, so the scene shrinks to give the text more room (App works that out).
-const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize, small = false }) => {
+// verse picker and the buttons, so no button sits on the scene. The scene keeps one height for each
+// screen size and never changes while reading: every change of height lays the 3D scene out again.
+const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
   const t = LANGS[lang];
   const scene = useHeaderScene();
   const flat = scene.mode === "flat";
@@ -195,9 +195,7 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize, small = 
   return (
     <header className="relative shrink-0">
       <div
-        className={`sky relative overflow-hidden ease-out motion-safe:transition-[height] motion-safe:duration-500 short:h-14 ${
-          small ? "h-14 sm:h-16 lg:h-[4.5rem]" : "h-[5.5rem] sm:h-[6.5rem] lg:h-[8.5rem]"
-        } ${flat ? "" : "is-3d"}`}
+        className={`sky relative h-[5.5rem] overflow-hidden sm:h-[6.5rem] lg:h-[8.5rem] short:h-14 ${flat ? "" : "is-3d"}`}
       >
         {/* stars, only seen in the cosmic mood */}
         <div aria-hidden="true" className="stars pointer-events-none absolute inset-0" />
@@ -217,10 +215,7 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize, small = 
 
         <div className="relative flex h-full items-end gap-2 px-3 lg:px-6">
           {/* The temple's place: the drawn temple, or an empty spot the 3D temple stands in */}
-          <span
-            ref={templeRef}
-            className={`block shrink-0 short:h-11 short:w-10 ${small ? "h-11 w-10 lg:h-16 lg:w-14" : "h-16 w-14 lg:h-24 lg:w-20"}`}
-          >
+          <span ref={templeRef} className="block h-16 w-14 shrink-0 lg:h-24 lg:w-20 short:h-11 short:w-10">
             {flat && <TempleScene className="block size-full overflow-visible" />}
           </span>
         </div>
