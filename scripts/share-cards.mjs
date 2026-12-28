@@ -83,11 +83,12 @@ const launch = async () => {
 };
 
 const browser = await launch();
-const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-await page.setContent(PAGE, { waitUntil: "networkidle" });
 
 let made = 0;
-for (const lang of langs) {
+// All languages at once, each in its own page
+const draw = async (lang) => {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+  await page.setContent(PAGE, { waitUntil: "networkidle" });
   const t = LANGS[lang];
   await mkdir(join(DIST, "og", lang), { recursive: true });
   for (let c = 1; c <= TOTAL_CHAPTERS; c++) {
@@ -117,6 +118,7 @@ for (const lang of langs) {
     }
   }
   console.log(`${lang}: done`);
-}
+};
+await Promise.all(langs.map(draw));
 await browser.close();
 console.log(`Made ${made} share pictures.`);
