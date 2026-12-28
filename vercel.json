@@ -4,5 +4,5 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [{ "source": "/", "destination": "/gita/", "permanent": false }],
-  "rewrites": [{ "source": "/gita/:path*", "destination": "/:path*" }]
+  "rewrites": [{ "source": "/gita/(.*)", "destination": "/$1" }]
 }
