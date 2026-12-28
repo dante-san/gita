@@ -42,15 +42,26 @@ const Vrindavan = ({ templeRef, onFail, chapter, verse }) => {
     worldRef.current = world;
     world.setJourney(journeyRef.current);
 
-    // Keep the 3D temple where the drawn one stands, and fill the header's size
+    // Keep the 3D temple where the drawn one stands, and fill the header's size. Each new size lays
+    // the whole scene out again, so when the window is resized, zoomed or turned, wait until the
+    // size has settled and do it once.
+    let fitted = "";
     const fit = () => {
       const box = header.getBoundingClientRect();
-      world.resize(box.width, box.height);
+      if (!box.width || !box.height) return;
       const spot = templeRef.current?.getBoundingClientRect();
-      if (spot && box.width) world.setTempleAt((spot.left + spot.width / 2 - box.left) / box.width);
+      const templeAt = spot ? (spot.left + spot.width / 2 - box.left) / box.width : undefined;
+      const now = [box.width, box.height, templeAt, window.devicePixelRatio].join();
+      if (now === fitted) return;
+      fitted = now;
+      world.resize(box.width, box.height, templeAt);
     };
     fit();
-    const ro = new ResizeObserver(fit);
+    let settle;
+    const ro = new ResizeObserver(() => {
+      clearTimeout(settle);
+      settle = setTimeout(fit, 150);
+    });
     ro.observe(header);
 
     // The sun leans a little towards the mouse (anywhere on the page) or a finger on the header
@@ -90,6 +101,7 @@ const Vrindavan = ({ templeRef, onFail, chapter, verse }) => {
 
     return () => {
       ro.disconnect();
+      clearTimeout(settle);
       mo.disconnect();
       io.disconnect();
       window.removeEventListener("gita:readmode", onReadMode);
@@ -105,7 +117,14 @@ const Vrindavan = ({ templeRef, onFail, chapter, verse }) => {
     worldRef.current?.setJourney(journey);
   }, [journey]);
 
-  return <canvas ref={canvasRef} aria-hidden="true" className="vrindavan pointer-events-none absolute inset-0 size-full" />;
+  // object-cover: while a new size settles, the picture is cropped rather than squashed
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="vrindavan pointer-events-none absolute inset-0 size-full object-cover object-left-bottom"
+    />
+  );
 };
 
 export default Vrindavan;

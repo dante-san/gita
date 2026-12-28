@@ -138,8 +138,8 @@ doing sankirtan in the meadow. A breeze moves the grass, trees, flag and clouds 
 ![The same scene at night for the cosmic mood of Chapter 11](docs/screenshots/scene-cosmic.jpg)
 
 - Moving the mouse (or a finger on the header) gently moves the sun, so the shadows drift.
-- The scene is full height at first and **shrinks once you start reading**, so it never takes space
-  from the text.
+- The scene is a slim strip that **keeps one height while you read**, so nothing in it jumps when you
+  scroll.
 - It loads **after** the page is ready, in its own file, and only on devices that can run it
   smoothly. Others, and anyone who asks for less motion or to save data, see a light drawn temple
   instead. All motion stops if the phone asks for reduced motion.

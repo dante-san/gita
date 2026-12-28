@@ -1593,7 +1593,8 @@ const RANGES = [
 // header can show the drawn temple instead.
 export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite = false, onSlow } = {}) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: !lite, powerPreference: "low-power" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.5));
+  const pixelRatio = () => Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.5);
+  renderer.setPixelRatio(pixelRatio());
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
   renderer.outputColorSpace = SRGBColorSpace;
@@ -2672,7 +2673,7 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
   const goLite = () => {
     lite = true;
     fps = 30;
-    renderer.setPixelRatio(1);
+    renderer.setPixelRatio(pixelRatio());
     renderer.setSize(width, height, false);
     layout();
   };
@@ -2784,9 +2785,13 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
     falling.instanceMatrix.needsUpdate = true;
   };
 
-  const resize = (w, h) => {
+  // at: where the temple stands, 0–1 across the header
+  const resize = (w, h, at = templeFrac) => {
     width = Math.max(1, w);
     height = Math.max(1, h);
+    templeFrac = at;
+    const ratio = pixelRatio(); // browser zoom changes it
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     layout();
     placeView();
@@ -2801,12 +2806,6 @@ export function createVrindavan(canvas, { animate = true, templeAt = 0.06, lite 
   return {
     resize,
     setVisible: (v) => (visible = v),
-    setTempleAt: (f) => {
-      templeFrac = f;
-      layout();
-      placeView();
-      render();
-    },
     setSun: (x, y) => {
       // x, y are 0–1 across the screen; keep only a small share of the movement
       lookWanted.x = Math.min(0.5, Math.max(-0.5, x - 0.5));
