@@ -41,16 +41,25 @@
   --gold: #e8c47a;
 }
 
+/* The page's own script first, so a Telugu page does not download the Odia fonts for signs both have */
+:root {
+  --script: "Noto Sans Oriya", "Noto Sans Telugu";
+  --title-script: "Baloo Bhaina 2", "Baloo Tammudu 2";
+}
+:lang(te) {
+  --script: "Noto Sans Telugu", "Noto Sans Oriya";
+  --title-script: "Baloo Tammudu 2", "Baloo Bhaina 2";
+}
 /* Latin fonts first; Odia and Telugu letters fall back to the Noto fonts */
 body {
-  font-family: "Crimson Pro", "Noto Sans Oriya", "Noto Sans Telugu", serif;
+  font-family: "Crimson Pro", var(--script), serif;
   color: var(--maroon);
   -webkit-font-smoothing: antialiased;
 }
 
 /* Reading text (verse, word meanings, translation, commentary, AI answers): plain and clear */
 .font-scripture {
-  font-family: "Noto Sans Oriya", "Noto Sans Telugu", "Noto Serif", sans-serif;
+  font-family: var(--script), "Noto Serif", sans-serif;
 }
 /* English: a book face for reading, a clean sans-serif for everything you tap */
 html:lang(en) body {
@@ -63,7 +72,7 @@ html:lang(en) body {
 }
 /* Chat and suggestions: the script fonts for Odia and Telugu, the sans-serif for English */
 .font-chat {
-  font-family: "Noto Sans Oriya", "Noto Sans Telugu", system-ui, sans-serif;
+  font-family: var(--script), system-ui, sans-serif;
 }
 :lang(en) .font-chat {
   font-family: "Figtree Variable", system-ui, sans-serif;
@@ -87,17 +96,18 @@ html:lang(en) body {
 }
 /* Site title: rounder, bolder face so it stands apart from the reading text */
 .font-title {
-  font-family: "Baloo Bhaina 2", "Baloo Tammudu 2", "Noto Sans Oriya", "Noto Sans Telugu", sans-serif;
+  font-family: var(--title-script), var(--script), sans-serif;
+}
+/* The Telugu title font is taller: a normal tight line would cut off the tops of its letters */
+:lang(te) .font-title {
+  line-height: 1.6;
 }
 :lang(en) .font-title {
   font-family: "Crimson Pro", Georgia, serif;
   letter-spacing: 0.01em;
 }
-.font-om {
-  font-family: "Tiro Devanagari Sanskrit", serif;
-}
 .font-crimson {
-  font-family: "Crimson Pro", "Noto Sans Oriya", "Noto Sans Telugu", serif;
+  font-family: "Crimson Pro", var(--script), serif;
 }
 
 /* Reading sizes that follow the text size buttons */
@@ -146,12 +156,10 @@ html:lang(en) body {
   position: fixed;
   right: -4rem;
   bottom: -6rem;
-  font-size: 26rem;
-  line-height: 1;
+  height: 26rem;
   color: rgba(217, 119, 6, 0.05);
   pointer-events: none;
   z-index: 0;
-  font-family: "Tiro Devanagari Sanskrit", serif;
 }
 
 /* Header sky: sunrise colours with a slowly turning ring of sun rays behind the temple */

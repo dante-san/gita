@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { LANGS } from "../constants/i18n";
 import VersePicker from "./VersePicker";
 import TempleScene from "./TempleScene";
-import { ChevronRight, Search, ReadModeIcon } from "./Icons";
+import { ChevronRight, Om, Search, ReadModeIcon } from "./Icons";
 import { unlockAudio } from "../utils/audioContext";
 import { useTodaySeen } from "../utils/library";
 import { reopened } from "../utils/newVersion";
@@ -20,7 +20,9 @@ const LoadFailed = ({ onFail }) => {
 const Vrindavan = lazy(() => import("./Vrindavan").catch(() => ({ default: LoadFailed })));
 
 // The 3D scene only where it will run smoothly: not when the device asks for less motion or
-// to save data, not on phones with little memory, and only where the browser can draw 3D.
+// to save data, not on phones with little memory, and only where the browser knows 3D. (Trying it out
+// here would hold up the first screen by a third of a second on a slow phone; if it then fails to
+// start, Vrindavan.jsx says so and the drawn temple shows.)
 const canShow3D = () => {
   if (typeof window === "undefined") return false;
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
@@ -28,25 +30,28 @@ const canShow3D = () => {
   if (/(^|-)2g$/.test(navigator.connection?.effectiveType || "")) return false; // very slow internet: skip the 140 KB
   if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) return false;
   if (navigator.deviceMemory && navigator.deviceMemory < 4) return false;
-  try {
-    const c = document.createElement("canvas");
-    return Boolean(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch {
-    return false;
-  }
+  return "WebGL2RenderingContext" in window;
 };
 
 // Devices that get the 3D scene show only the sky until it is ready, then it fades in;
 // the drawn temple is never shown first and swapped out. The 3D code starts loading
-// as soon as the page has painted. Others get the drawn temple straight away.
+// once the page has finished loading and gone quiet, so the verse always comes first.
+// Others get the drawn temple straight away.
 function useHeaderScene() {
   const [mode, setMode] = useState(() => (canShow3D() ? "3d" : "flat"));
   const [load, setLoad] = useState(false);
   useEffect(() => {
     if (mode !== "3d") return;
+    let id;
     const start = () => setLoad(true);
-    const id = window.requestIdleCallback ? requestIdleCallback(start, { timeout: 400 }) : setTimeout(start, 100);
-    return () => (window.cancelIdleCallback ? cancelIdleCallback(id) : clearTimeout(id));
+    const whenQuiet = () => (id = window.requestIdleCallback ? requestIdleCallback(start, { timeout: 4000 }) : setTimeout(start, 600));
+    if (document.readyState === "complete") whenQuiet();
+    else window.addEventListener("load", whenQuiet, { once: true });
+    return () => {
+      window.removeEventListener("load", whenQuiet);
+      if (window.cancelIdleCallback) cancelIdleCallback(id);
+      else clearTimeout(id);
+    };
   }, [mode]);
   return { mode, load: mode === "3d" && load, fallBack: () => setMode("flat") };
 }
@@ -233,9 +238,7 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
             <span className="hidden sm:inline">{t.title}</span>
           </h1>
           <p className="font-scripture sky-ink-soft truncate text-[0.7rem] leading-tight sm:text-xs short:hidden">
-            <span className="font-om" aria-hidden="true">
-              ॐ{" "}
-            </span>
+            <Om className="mr-1 inline-block h-[1em] align-[-0.245em]" />
             {t.shanti.replace(/^\S+\s/, "")}
           </p>
         </div>

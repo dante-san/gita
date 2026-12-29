@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createVrindavan } from "../three/vrindavan";
 import { journeyOf } from "../constants/gitaData";
 
@@ -16,6 +16,7 @@ const liteDevice = () => {
 const Vrindavan = ({ templeRef, onFail, chapter, verse }) => {
   const canvasRef = useRef(null);
   const worldRef = useRef(null);
+  const [ready, setReady] = useState(false);
   // the boat on the river: how far the reader is through the Gita
   const journey = journeyOf(chapter, verse);
   const journeyRef = useRef(journey);
@@ -29,34 +30,47 @@ const Vrindavan = ({ templeRef, onFail, chapter, verse }) => {
     const header = canvas?.parentElement;
     if (!canvas || !header) return;
 
+    // Where the header is and where the drawn temple would stand (0–1 across it)
+    const measure = () => {
+      const box = header.getBoundingClientRect();
+      const spot = templeRef.current?.getBoundingClientRect();
+      return { width: box.width, height: box.height, templeAt: spot && box.width ? (spot.left + spot.width / 2 - box.left) / box.width : undefined };
+    };
+
+    // Building takes a moment and is done in small steps, so the scene arrives later
     let world;
-    try {
-      // ?scene=keep (for testing): full scene, no speed check
-      const keep = new URLSearchParams(window.location.search).get("scene") === "keep";
-      world = createVrindavan(canvas, { animate: true, lite: !keep && liteDevice(), onSlow: keep ? undefined : () => failRef.current?.() });
-    } catch (err) {
-      console.warn("3D scene not available", err);
-      failRef.current?.();
-      return;
-    }
-    worldRef.current = world;
-    world.setJourney(journeyRef.current);
+    const building = new AbortController();
+    // ?scene=keep (for testing): full scene, no speed check
+    const keep = new URLSearchParams(window.location.search).get("scene") === "keep";
+    let size = measure();
+    createVrindavan(canvas, { ...size, lite: !keep && liteDevice(), onSlow: keep ? undefined : () => failRef.current?.(), signal: building.signal }).then(
+      (made) => {
+        world = made;
+        worldRef.current = made;
+        made.setJourney(journeyRef.current);
+        made.setMood();
+        fit();
+        show();
+        setReady(true);
+      },
+      (err) => {
+        if (building.signal.aborted) return;
+        console.warn("3D scene not available", err);
+        failRef.current?.();
+      },
+    );
 
     // Keep the 3D temple where the drawn one stands, and fill the header's size. Each new size lays
     // the whole scene out again, so when the window is resized, zoomed or turned, wait until the
     // size has settled and do it once.
-    let fitted = "";
+    const key = (m) => [m.width, m.height, m.templeAt, window.devicePixelRatio].join();
+    let fitted = key(size);
     const fit = () => {
-      const box = header.getBoundingClientRect();
-      if (!box.width || !box.height) return;
-      const spot = templeRef.current?.getBoundingClientRect();
-      const templeAt = spot ? (spot.left + spot.width / 2 - box.left) / box.width : undefined;
-      const now = [box.width, box.height, templeAt, window.devicePixelRatio].join();
-      if (now === fitted) return;
-      fitted = now;
-      world.resize(box.width, box.height, templeAt);
+      size = measure();
+      if (!world || !size.width || !size.height || key(size) === fitted) return;
+      fitted = key(size);
+      world.resize(size.width, size.height, size.templeAt);
     };
-    fit();
     let settle;
     const ro = new ResizeObserver(() => {
       clearTimeout(settle);
@@ -67,7 +81,7 @@ const Vrindavan = ({ templeRef, onFail, chapter, verse }) => {
     // The sun leans a little towards the mouse (anywhere on the page) or a finger on the header
     const onMove = (e) => {
       if (e.pointerType !== "mouse" && !header.contains(e.target)) return;
-      world.setSun(e.clientX / window.innerWidth, 1 - e.clientY / window.innerHeight);
+      world?.setSun(e.clientX / window.innerWidth, 1 - e.clientY / window.innerHeight);
     };
     window.addEventListener("pointermove", onMove, { passive: true });
 
@@ -77,17 +91,16 @@ const Vrindavan = ({ templeRef, onFail, chapter, verse }) => {
       clearInterval(fade);
       let n = 0;
       fade = setInterval(() => {
-        world.setMood();
+        world?.setMood();
         if (++n > 13) clearInterval(fade);
       }, 100);
     });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-mood"] });
-    world.setMood();
 
     // No drawing while the header is off screen, or covered by read mode
     let onScreen = true;
     let covered = false;
-    const show = () => world.setVisible(onScreen && !covered);
+    const show = () => world?.setVisible(onScreen && !covered);
     const io = new IntersectionObserver(([e]) => {
       onScreen = e.isIntersecting;
       show();
@@ -107,7 +120,8 @@ const Vrindavan = ({ templeRef, onFail, chapter, verse }) => {
       window.removeEventListener("gita:readmode", onReadMode);
       clearInterval(fade);
       window.removeEventListener("pointermove", onMove);
-      world.dispose();
+      building.abort();
+      world?.dispose();
       worldRef.current = null;
     };
   }, [templeRef]);
@@ -122,7 +136,8 @@ const Vrindavan = ({ templeRef, onFail, chapter, verse }) => {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="vrindavan pointer-events-none absolute inset-0 size-full object-cover object-left-bottom"
+      style={ready ? undefined : { opacity: 0 }}
+      className={`${ready ? "vrindavan " : ""}pointer-events-none absolute inset-0 size-full object-cover object-left-bottom`}
     />
   );
 };

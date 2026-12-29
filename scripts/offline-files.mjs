@@ -2,6 +2,7 @@
 // besides the verses, so read mode, search and sharing open without internet and look right.
 //   code: every script, style and pattern (not the 3D header: it is big, and the drawn temple takes over)
 //   fonts: for each language, the font files holding letters that language uses
+//   all: every file of this version, so older ones can be cleared from the phone
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { LANGS } from "../src/constants/i18n.js";
@@ -52,5 +53,5 @@ for (const lang of Object.keys(LANGS)) {
 }
 
 const app = (await readFile(join(DIST, "index.html"), "utf8")).match(/<script type="module"[^>]*src="([^"]+)"/)[1];
-await writeFile(join(DIST, "offline.json"), JSON.stringify({ app, code, fonts }));
+await writeFile(join(DIST, "offline.json"), JSON.stringify({ app, code, fonts, all: files.map(url) }));
 console.log(`offline.json: ${code.length} app files; fonts: ${Object.entries(fonts).map(([l, f]) => `${l} ${f.length}`).join(", ")}`);

@@ -4,10 +4,9 @@ import Header from "./components/Header";
 import VerseCard from "./components/VerseCard";
 import { TabBar, TabPanel } from "./components/VerseTabs";
 import AskAi from "./components/AskAi";
-import { Retry, Spinner } from "./components/Icons";
+import { Om, Retry, Spinner } from "./components/Icons";
 import { LANGS } from "./constants/i18n";
-import { TOTAL_CHAPTERS } from "./constants/gitaData";
-import { getVerse, prefetchChapter, preloadedVerse } from "./utils/api";
+import { getNearby, getVerse, preloadedVerse } from "./utils/api";
 import { moodOf, moodVars } from "./constants/moods";
 import { FIRST_VERSE, firstVisit, navigate, nextPosition, parsePath, prevPosition, saveLang, savedPosition, savePosition, subscribeRoute } from "./utils/route";
 import { prepareShare, shareVerse } from "./utils/share";
@@ -45,12 +44,14 @@ const App = () => {
   const [attempt, setAttempt] = useState(0);
   const [tab, setTab] = useState("translation");
   const shownRef = useRef(null);
+  const firstPage = useRef(true);
   const [keepPlaying, toggleKeepPlaying] = useKeepPlaying();
   // The verse to start playing by itself when it appears ("keep playing")
   const [playFor, setPlayFor] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
+    let nearby;
     getVerse(lang, chapter, verse).then(
       (entry) => {
         if (cancelled) return;
@@ -59,9 +60,9 @@ const App = () => {
         savePosition(chapter, verse);
         // An address without a verse (/gita/ or /gita/odia/) becomes the verse's own address
         if (!route.chapter) navigate({ lang, chapter, verse }, { replace: true });
-        // Get the neighbouring chapters ready so crossing into them has no wait
-        if (chapter < TOTAL_CHAPTERS) prefetchChapter(lang, chapter + 1);
-        if (chapter > 1) prefetchChapter(lang, chapter - 1);
+        // Get what the reader may turn to next ready; on the first page only once it has settled
+        nearby = setTimeout(() => getNearby(lang, chapter, verse), firstPage.current ? 5000 : 300);
+        firstPage.current = false;
       },
       (error) => {
         if (cancelled) return;
@@ -72,6 +73,7 @@ const App = () => {
     );
     return () => {
       cancelled = true;
+      clearTimeout(nearby);
     };
     // route.chapter only matters for the first load of an address without a verse
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -178,9 +180,7 @@ const App = () => {
           },
         }}
       />
-      <div className="om-watermark" aria-hidden="true">
-        ॐ
-      </div>
+      <Om className="om-watermark" />
 
       {/* Exactly one screen tall; only the inner text boxes scroll */}
       <div className="relative z-10 flex h-dvh flex-col overflow-hidden">
