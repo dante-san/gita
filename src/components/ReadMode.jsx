@@ -184,7 +184,10 @@ const ReadMode = ({ lang, chapter, verse, onClose }) => {
   // keys: ← → space to move, Esc to close, M for music
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.closest?.("input")) return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      // The volume slider uses the arrow keys itself, and Space presses the button that has the focus
+      const on = e.target.closest?.("button, input");
+      if (on && (e.key === " " || (on.matches("input") && e.key.startsWith("Arrow")))) return wake();
       if (e.key === "ArrowRight" || e.key === " ") {
         e.preventDefault();
         goNext();

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/search-index.mjs && vite",
-    "build": "node scripts/search-index.mjs && vite build && node scripts/prerender.mjs",
+    "build": "node scripts/search-index.mjs && vite build && node scripts/offline-files.mjs && node scripts/prerender.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "data": "node scripts/fetch-data.mjs",

@@ -94,8 +94,8 @@ export const MOODS = {
     ray: "rgba(221, 214, 254, 0.25)",
     accent: "#6d4fd1",
     tint: "#f6f4fd",
-    ink: "#fdf4ff",
-    inkSoft: "#ddd6fe",
+    ink: "#2e1065",
+    inkSoft: "#3b2a7a",
     stars: 1,
   },
   // Letting go and renunciation: deep saffron
