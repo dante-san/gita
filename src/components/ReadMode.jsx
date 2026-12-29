@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { LANGS } from "../constants/i18n";
 import { themeVars } from "../constants/chapterThemes";
-import { getVerse, prefetchChapter } from "../utils/api";
+import { getNearby, getVerse } from "../utils/api";
 import { nextPosition, prevPosition } from "../utils/route";
 import { formatVerse, formatVerseNo } from "../utils/utils";
 import { loadSanskrit, SHLOKA_FONT } from "../utils/sanskrit";
@@ -70,7 +70,7 @@ const ReadMode = ({ lang, chapter, verse, onClose }) => {
         },
         slideRef.current ? 450 : 0,
       );
-      if (entry.chapter < 18) prefetchChapter(lang, entry.chapter + 1);
+      getNearby(lang, entry.chapter, pos.verse);
     });
     return () => {
       alive = false;

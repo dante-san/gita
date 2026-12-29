@@ -1,6 +1,7 @@
 // Lets the Gita open and read without internet.
 // - Pages: fresh from the network when online; the saved copy when offline.
-// - App files (/assets/, named by their content): kept once, used forever.
+// - App files (/assets/, named by their content): kept once, used until a new version is out
+//   (src/utils/offline.js then clears the old ones).
 // - Verse data: the saved copy straight away, refreshed in the background.
 // Audio is not kept (it is large and comes from another site).
 const BASE = new URL(self.registration.scope).pathname; // "/gita/"
@@ -64,7 +65,9 @@ self.addEventListener("fetch", (event) => {
         const app = await caches.open(APP_CACHE);
         const hit = await app.match(req);
         if (hit) return hit;
-        const res = await fetch(req);
+        let res = await fetch(req);
+        // the browser may remember that a file was missing (say, between two versions): ask again
+        if (!res.ok) res = await fetch(req, { cache: "reload" });
         if (res.ok) app.put(req, res.clone());
         return res;
       })(),

@@ -68,9 +68,11 @@ const get = async (url, cache = "no-cache") => {
 // offline.json by scripts/offline-files.mjs. Their names change with their content, so a file
 // that is already stored is never fetched again.
 async function keepApp(langs, onFile) {
-  const { app, code, fonts } = await (await get(`${BASE}offline.json`)).json();
+  const { app, code, fonts, all } = await (await get(`${BASE}offline.json`)).json();
   const cache = await caches.open(APP_CACHE);
-  const files = [...new Set([...code, ...langs.flatMap((l) => fonts[l] ?? [])])];
+  const start = await get(BASE);
+  const needed = [...(await start.clone().text()).matchAll(/(?:src|href)="([^"]+\/assets\/[^"]+)"/g)].map((m) => m[1]);
+  const files = [...new Set([...needed, ...(langs.length ? code : []), ...langs.flatMap((l) => fonts[l] ?? [])])];
   let done = 0;
   for (const url of files) {
     if (!(await cache.match(url))) await cache.put(url, await get(url, "default"));
@@ -79,17 +81,21 @@ async function keepApp(langs, onFile) {
   if (localStorage.getItem(KEPT_APP_KEY) === app) return;
   // Pages stored earlier belong to an older version, whose files may not all be here.
   // The start page of this version opens any verse, so keep only that.
-  const start = await get(BASE);
   const pages = await caches.open(PAGE_CACHE);
   for (const page of await pages.keys()) await pages.delete(page);
   await pages.put(BASE, start);
+  // Then clear the older version's files. The new ones are safely stored by now.
+  const mine = new Set(all);
+  if (app === appFile()) {
+    for (const file of await cache.keys()) if (!mine.has(new URL(file.url).pathname)) await cache.delete(file);
+  }
   localStorage.setItem(KEPT_APP_KEY, app);
 }
 
-// After a new version is published, store its files too for readers who keep the Gita on their phone
+// After a new version is published: store what is needed to open it without internet (everything,
+// for readers who keep the Gita on their phone) and clear the old version's files
 const refreshKept = () => {
-  const langs = keptLangs();
-  if (langs.length && localStorage.getItem(KEPT_APP_KEY) !== appFile()) keepApp(langs).catch(() => {});
+  if (navigator.serviceWorker.controller && localStorage.getItem(KEPT_APP_KEY) !== appFile()) keepApp(keptLangs()).catch(() => {});
 };
 
 // Store every chapter of one language (and its search list), and the app itself, for reading
