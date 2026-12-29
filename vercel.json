@@ -3,6 +3,9 @@
   "framework": "vite",
   "buildCommand": "bash scripts/vercel-build.sh",
   "outputDirectory": "dist",
-  "redirects": [{ "source": "/", "destination": "/gita/", "permanent": false }],
+  "redirects": [
+    { "source": "/", "destination": "/gita/", "permanent": false },
+    { "source": "/gita", "destination": "/gita/", "permanent": true }
+  ],
   "rewrites": [{ "source": "/gita/(.*)", "destination": "/$1" }]
 }

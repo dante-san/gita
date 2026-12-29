@@ -179,8 +179,9 @@ same language you are reading.
   means you have not seen today's verse yet.
 - **Saved verses**: the bookmark button on a verse keeps it here. It is kept on this device, so
   there is no sign-in.
-- **Keep the whole Gita on this phone** downloads all 18 chapters of the current language so the
-  site works with no internet.
+- **Keep the whole Gita on this phone** downloads all 18 chapters of the current language, and the
+  code and fonts for read mode, search and sharing, so the site works with no internet. After a new
+  version is published, the next visit online stores its files too.
 
 **Why it is like this:** People often come looking for a verse about a feeling ("anger", "fear",
 "duty") rather than a number. Putting search, today's verse and saved verses in one place means one
@@ -278,6 +279,7 @@ public/
 scripts/
   fetch-data.mjs  downloads and cleans the verse data
   prerender.mjs   writes a ready-made page for every verse
+  offline-files.mjs lists the files to keep on the phone for reading offline
   search-index.mjs builds the search files
   share-cards.mjs draws the link preview picture for every verse
   check-size.mjs  makes sure the first download stays small

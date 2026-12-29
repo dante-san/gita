@@ -7,13 +7,13 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { LANGS } from "../src/constants/i18n.js";
 import { chaptersData, TOTAL_CHAPTERS, verseCount } from "../src/constants/gitaData.js";
-import { SITE_ORIGIN, BASE_PATH, SITE_URL } from "../src/constants/site.js";
+import { SITE_URL } from "../src/constants/site.js";
 import { formatVerse, formatVerseNo } from "../src/utils/utils.js";
+import { homeTitle, LANG_NAME, shorten, verseTitle, verseUrl } from "../src/utils/pageTags.js";
 import { moodOf, moodStyle } from "../src/constants/moods.js";
 
 const ROOT = join(import.meta.dirname, "..");
 const DIST = join(ROOT, "dist");
-const LANG_NAME = { odia: "Odia", telugu: "Telugu", english: "English" };
 
 const esc = (s) =>
   String(s ?? "")
@@ -25,12 +25,6 @@ const esc = (s) =>
 // JSON placed inside <script>: stop "</script>" in the text from closing the tag
 const safeJson = (value) => JSON.stringify(value).replace(/</g, "\\u003c");
 
-const shorten = (text, max = 160) => {
-  const s = String(text ?? "").replace(/\s+/g, " ").trim();
-  return s.length <= max ? s : `${s.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
-};
-
-const pathFor = (lang, chapter, verse) => `${BASE_PATH}${lang}/${chapter}/${verse}/`;
 const ogImageFor = (lang, chapter, verse) => `${SITE_URL}og/${lang}/${chapter}-${verse}.jpg`;
 
 // Readable page shown until the app takes over (and to anyone without JavaScript)
@@ -102,7 +96,6 @@ const urls = [SITE_URL];
 let pages = 0;
 
 for (const lang of Object.keys(LANGS)) {
-  const t = LANGS[lang];
   urls.push(`${SITE_URL}${lang}/`);
 
   for (let c = 1; c <= TOTAL_CHAPTERS; c++) {
@@ -114,16 +107,10 @@ for (const lang of Object.keys(LANGS)) {
       if (!raw) throw new Error(`Missing ${lang} ${c}.${v}`);
       const entry = { ...raw, chapter: c, chapter_name: data.chapter_name };
       const first = raw.verse_no[0];
-      const ref = raw.verse_no.length > 1 ? `${c}.${first}-${raw.verse_no.at(-1)}` : `${c}.${v}`;
-      const native = `${formatVerseNo(c, lang)}.${formatVerseNo(raw.verse_no, lang)}`;
-
-      const title =
-        lang === "english"
-          ? `Bhagavad Gita ${ref} – Meaning and Commentary`
-          : `${t.title} ${native} | Bhagavad Gita ${ref} in ${LANG_NAME[lang]}`;
+      const title = verseTitle(lang, c, raw.verse_no);
       // Combined verses share one main address (the first number)
-      const canonical = `${SITE_ORIGIN}${pathFor(lang, c, first)}`;
-      const alternates = Object.keys(LANGS).map((l) => [LANGS[l].code, `${SITE_ORIGIN}${pathFor(l, c, v)}`]);
+      const canonical = verseUrl(lang, c, first);
+      const alternates = Object.keys(LANGS).map((l) => [LANGS[l].code, verseUrl(l, c, v)]);
       const mood = moodOf(c, first);
 
       await write(
@@ -150,7 +137,7 @@ for (const lang of Object.keys(LANGS)) {
     join(lang, "index.html"),
     fill(template, {
       lang,
-      title: lang === "english" ? "Bhagavad Gita – Read, Listen and Ask" : `${t.title} – Bhagavad Gita in ${LANG_NAME[lang]}`,
+      title: homeTitle(lang),
       description: `Read the Bhagavad Gita in ${LANG_NAME[lang]}: every verse with meaning, word meanings, commentary and recitation.`,
       canonical: `${SITE_URL}${lang}/`,
       alternates: Object.keys(LANGS).map((l) => [LANGS[l].code, `${SITE_URL}${l}/`]),

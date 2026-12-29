@@ -6,9 +6,11 @@ import TempleScene from "./TempleScene";
 import { ChevronRight, Search, ReadModeIcon } from "./Icons";
 import { unlockAudio } from "../utils/audioContext";
 import { useTodaySeen } from "../utils/library";
+import { reopened } from "../utils/newVersion";
+import { LazyPart } from "./SafeParts";
 
-const FindSheet = lazy(() => import("./FindSheet"));
-const ReadMode = lazy(() => import("./ReadMode"));
+const loadFindSheet = () => import("./FindSheet");
+const loadReadMode = () => import("./ReadMode");
 
 // If the 3D code can't be loaded (bad connection), fall back to the drawn temple
 const LoadFailed = ({ onFail }) => {
@@ -178,9 +180,9 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
   const scene = useHeaderScene();
   const flat = scene.mode === "flat";
   const templeRef = useRef(null);
-  const [finding, setFinding] = useState(false);
+  const [finding, setFinding] = useState(reopened === "find");
   const closeFind = useCallback(() => setFinding(false), []);
-  const [reading, setReading] = useState(false);
+  const [reading, setReading] = useState(reopened === "read");
   const openRead = () => {
     unlockAudio(); // inside the tap, so phones allow the music
     setReading(true);
@@ -251,14 +253,10 @@ const Header = ({ lang, onLangChange, chapter, verse, onPick, textSize }) => {
         </span>
       </div>
       {finding && (
-        <Suspense fallback={null}>
-          <FindSheet lang={lang} chapter={chapter} verse={verse} onClose={closeFind} onGo={onPick} />
-        </Suspense>
+        <LazyPart load={loadFindSheet} name="find" t={t} lang={lang} chapter={chapter} verse={verse} onClose={closeFind} onGo={onPick} />
       )}
       {reading && (
-        <Suspense fallback={null}>
-          <ReadMode lang={lang} chapter={chapter} verse={verse} onClose={closeRead} />
-        </Suspense>
+        <LazyPart load={loadReadMode} name="read" t={t} lang={lang} chapter={chapter} verse={verse} onClose={closeRead} />
       )}
     </header>
   );

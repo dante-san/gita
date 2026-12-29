@@ -15,6 +15,7 @@ import { useKeepPlaying } from "./utils/useKeepPlaying";
 import { usePageTurn } from "./utils/usePageTurn";
 import { useTextSize } from "./utils/useTextSize";
 import { visibleTab } from "./utils/tabs";
+import { homeTitle, showVerseTags } from "./utils/pageTags";
 
 // The page address (/gita/odia/2/47/) says what is shown, so links can be shared and the back button works.
 const getPath = () => window.location.pathname;
@@ -120,6 +121,7 @@ const App = () => {
     if (!entry) return;
     const onKey = (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (document.querySelector('[aria-modal="true"]')) return; // read mode or search is open on top
       if (e.target.closest?.('input, textarea, select, [contenteditable], [role="tab"]')) return;
       if (e.key === "ArrowLeft") turnRef.current(-1);
       else if (e.key === "ArrowRight") turnRef.current(1);
@@ -139,8 +141,19 @@ const App = () => {
 
   useEffect(() => {
     document.documentElement.lang = t.code;
-    document.title = lang === "english" ? "Bhagavad Gita - Eternal Wisdom Portal" : `${t.title} - Eternal Wisdom Portal`;
-  }, [t, lang]);
+  }, [t]);
+
+  // Each verse has its own title and main address. A first visit to an address without a verse
+  // (/gita/ or /gita/odia/) keeps that page's own until the reader moves on: search engines see
+  // those pages this way, and must not take them for the verse that happens to open.
+  const [homeKey] = useState(() => (firstVisit && !route.chapter ? key : null));
+  const leftHome = useRef(false);
+  useEffect(() => {
+    if (!entry || loading) return;
+    if (key !== homeKey) leftHome.current = true;
+    if (homeKey && !leftHome.current) document.title = homeTitle(lang);
+    else showVerseTags(lang, entry);
+  }, [entry, loading, key, homeKey, lang]);
 
   const changeLang = (newLang) => {
     saveLang(newLang);
